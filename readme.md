@@ -1,3 +1,27 @@
+ECHOSENA — PAQUETE DE TRABAJO ACTUALIZADO
+
+LEER EN ESTE ORDEN
+1. 00_DOCUMENTACION/PLAN_INTEGRAL_TRABAJO_ECHOSENA.md
+2. 00_DOCUMENTACION/ESTADO_AUDITORIA_Y_PENDIENTES.md
+3. 00_DOCUMENTACION/PLAN_PRUEBAS_AUTOMATIZADAS.md
+4. INFORME_RECONCILIACION_ECHOSENA.docx (informe de reconciliación incluido en la raíz del ZIP)
+
+ALCANCE TÉCNICO ACORDADO
+- Frontend existente: React + Vite + JavaScript (se conserva).
+- Backend: Python + FastAPI.
+- Base de datos: MySQL.
+- ORM: SQLAlchemy; driver: PyMySQL; validación: Pydantic.
+- Seguridad prevista: JWT + bcrypt, pendiente de implementar/verificar contra requisitos.
+- Servidor: Uvicorn; documentación API: Swagger/OpenAPI.
+- Pruebas: Pytest + FastAPI TestClient/HTTPX + Coverage.py.
+
+IMPORTANTE
+Este paquete actualiza la documentación y añade el plan acordado. No modifica la lógica del código fuente ni afirma que los defectos estén corregidos. Los tres archivos de pruebas backend identificados en la auditoría estaban vacíos; la suite automatizada es trabajo pendiente y entregable obligatorio.
+
+La configuración de conexión MySQL debe unificarse antes de ejecutar el proyecto. No copiar secretos reales a `.env.example` ni al repositorio. Consultar el plan para la secuencia de trabajo de seis días, criterios de aceptación y evidencias requeridas.
+
+---
+
 EchoSena API
 
 Sobre el proyecto
