@@ -7,6 +7,7 @@ from app.routes import (
     categoria,
     noticias,
     imagenes_noticia,
+    medios_noticia,
     comentarios,
     reportes,
     verificaciones,
@@ -34,6 +35,7 @@ app.include_router(usuarios.router)
 app.include_router(categoria.router)
 app.include_router(noticias.router)
 app.include_router(imagenes_noticia.router)
+app.include_router(medios_noticia.router)
 app.include_router(comentarios.router)
 app.include_router(reportes.router)
 app.include_router(verificaciones.router)

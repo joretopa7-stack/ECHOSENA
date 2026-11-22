@@ -10,6 +10,9 @@ from app.models.noticia import Noticia
 # Importa el modelo de imágenes de noticias
 from app.models.imagen_noticia import ImagenNoticia
 
+# Importa el modelo de medios de noticias
+from app.models.medios_noticia import MedioNoticia
+
 # Importa el modelo de comentarios
 from app.models.comentario import Comentario
 

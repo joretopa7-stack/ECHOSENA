@@ -14,3 +14,6 @@ dist/
 # Local secrets and logs
 .env
 *.log
+
+# User-uploaded media is runtime data; keep it outside source archives
+backend/media/

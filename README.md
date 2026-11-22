@@ -34,7 +34,7 @@ La solución está organizada como una aplicación cliente-servidor:
 
 - Centralizar la gestión de noticias y sus datos relacionados.
 - Organizar la información por categorías.
-- Permitir la gestión de comentarios e imágenes asociados a noticias.
+- Permitir la gestión de comentarios e imágenes/videos asociados a noticias, con selección de categoría y portada de imagen.
 - Gestionar reportes, verificaciones y evidencias.
 - Proporcionar una API para la comunicación entre la interfaz web y la base de datos.
 
@@ -48,6 +48,7 @@ La API registra routers para los siguientes recursos:
 | Categorías | Organización de noticias por categorías. |
 | Noticias | Gestión de publicaciones y sus datos. |
 | Imágenes de noticias | Gestión de imágenes asociadas a publicaciones. |
+| Medios de noticias v5 | Carga real de imágenes/videos, portada y acceso autorizado a archivos. |
 | Comentarios | Gestión de comentarios relacionados con noticias. |
 | Reportes | Registro y seguimiento de reportes. |
 | Verificaciones | Gestión del proceso y resultado de verificación. |
@@ -163,6 +164,11 @@ ECHOSENA/
 │
 ├── 04_MACKUPS/
 │
+├── 05_PLAN_CIERRE_T4/
+│   ├── PLAN_DE_CIERRE_26_NOV_COP100000.md
+│   ├── MATRIZ_CHECKLIST_12_CRITERIOS.md
+│   └── ALCANCE_DIFERIDO_PARA_FUTURO.md
+
 ├── .agents/
 │   └── skills/
 │
@@ -254,6 +260,12 @@ El resultado debe indicar el dialecto MySQL y ocultar la contraseña. Esta compr
 
 El archivo estándar `backend/requirements.txt` está en UTF-8 y puede instalarse con `pip install -r requirements.txt`. Se conserva `backend/requeriments.txt` como archivo legado de la entrega fuente; estaba guardado en UTF-16LE y no debe usarse para una instalación nueva.
 
+Para una base existente, primero respalde la base de datos y aplique manualmente, en orden, `database/migrations/20261122_01_noticias_reportes.sql` y `database/migrations/20261122_02_medios_noticia.sql` usando un cliente MySQL. La segunda migración añade `medios_noticia`; no se ejecuta automáticamente. Revise los scripts y pruebe sobre una copia desechable antes de aplicarlos a datos que quiera conservar. Para una base nueva, utilice `database/schema.sql`.
+
+Los archivos multimedia se guardan por defecto bajo `backend/media/noticias`, fuera de la carpeta estática del frontend. `ECHOSENA_MEDIA_DIR` puede cambiar el directorio. La carpeta de runtime está excluida del repositorio y del ZIP; configure permisos de escritura solo para el proceso de API y respalde por separado datos/archivos si corresponde.
+
+`database/seed.sql` está vacío en este paquete: en una base nueva se deben cargar categorías aprobadas por el equipo/instructor antes de usar el formulario. La UI exige una categoría existente y queda deshabilitada si el catálogo no tiene registros; v5 no inventa nombres ni reglas de categoría.
+
 Una vez resuelta la configuración y las dependencias, desde `backend/` se puede iniciar la API con:
 
 ```bash
@@ -306,7 +318,7 @@ Estas direcciones corresponden a la configuración local habitual; pueden cambia
 
 ## 10. Pruebas y calidad
 
-La suite `backend/tests/` incluye seis pruebas de configuración DB/seguridad y cinco pruebas de integración con FastAPI/SQLite en memoria. Las pruebas de integración cubren registro con bcrypt, login/JWT, rol asignado por servidor, controles administrativos, visibilidad de noticias, autoría de comentarios y contrato de imágenes.
+La suite `backend/tests/` incluye pruebas de configuración DB/seguridad y pruebas de integración con FastAPI/SQLite en memoria. En v5 también cubre carga/lectura de medios, permisos, límites de tamaño/cantidad, firma binaria inicial, portada y protección de rutas.
 
 Para ejecutar la suite desde `backend/`:
 
@@ -314,17 +326,18 @@ Para ejecutar la suite desde `backend/`:
 PYTHONPATH=. pytest -q
 ```
 
-La última ejecución en el sandbox terminó con **11 pruebas aprobadas**. Usa SQLite desechable para los flujos de API; no acredita conectividad, DDL ni persistencia en MySQL.
+La última ejecución registrada para v5 terminó con **17 pruebas aprobadas** (SQLite; una advertencia deprecada de Starlette/httpx). `python -m compileall -q app tests` y `npm run build` también aprobaron. Estas pruebas no acreditan conectividad, ejecución de DDL ni persistencia en MySQL.
 
 ## 11. Estado y consideraciones actuales
 
-Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
+Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. La v5 añade carga de imagen/video, categoría obligatoria, portada única, selección de portada, flujo Usuario/Administrador y almacenamiento local. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
 
 - Probar la migración y la persistencia en una instancia MySQL de prueba; MySQL no estuvo disponible en el sandbox.
-- Completar pruebas de CRUD de reportes, categorías, verificaciones, evidencias e imágenes; la suite actual no cubre todos los flujos.
-- Implementar y probar la carga/servicio seguro de archivos de imagen; el endpoint actual administra metadatos/rutas.
-- Completar autenticación en la interfaz React: el cliente actual consulta recursos públicos y no incluye formularios de login/administración.
-- Definir el procedimiento aprobado para crear la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
+- Completar pruebas de CRUD de reportes, categorías, verificaciones y evidencias; la suite actual no cubre todos los flujos.
+- Hacer una prueba E2E de navegador con imágenes/videos completos y prueba de rechazo/visibilidad; las pruebas actuales usan SQLite y archivos binarios pequeños/de prueba.
+- Probar la migración `20261122_02_medios_noticia.sql` y persistencia de medios en una instancia MySQL de prueba; no se ejecutó en MySQL.
+- Configurar almacenamiento durable, cuota, backup/restore, retención y costo de producción; el filesystem local/efímero puede perder archivos al reiniciar.
+- Completar el procedimiento controlado y documentado para aprovisionar la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
 - Completar los datos iniciales cuando sean necesarios.
 - Documentar los procedimientos de instalación, respaldo, restauración y despliegue.
 
@@ -336,15 +349,15 @@ Las carpetas `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` contienen únicamente PDFs 
 
 Los requisitos y reglas identificados como anteriores/no vigentes son antecedentes. La lista de funcionalidades, el taller, la imagen de referencia, los diagramas, el diccionario, el MER y el MR no declaran por sí solos vigencia formal. Hay discrepancias de actores/roles y estados, entre ellas Verificador frente a Usuario/Administrador y `PUBLICADA` frente a `PUBLICADO`. Los archivos con sufijo `_DESDE_DOCX_ORIGINAL`, `_DESDE_XLSX_ORIGINAL` o `_DESDE_IMAGEN_ORIGINAL` son conversiones de la fuente y no reemplazan los PDFs recibidos; se conservaron ambas procedencias porque la paginación o el contenido pueden diferir.
 
-Antes de alterar requisitos, esquema o comportamiento, siguen pendientes las decisiones sobre el rol Verificador, la semántica y visibilidad de `REPORTADO`, borrado en cascada, múltiples verificaciones y reportes anónimos. Esta edición solo convierte y organiza documentos; no modificó el código. El índice detallado está en [`DOCUMENTOS_Y_VIGENCIA.md`](DOCUMENTOS_Y_VIGENCIA.md); pruebas y límites están en [`VALIDACION_Y_PENDIENTES.md`](VALIDACION_Y_PENDIENTES.md).
+Antes de alterar requisitos, esquema o comportamiento, siguen pendientes las decisiones sobre el rol Verificador, la semántica y visibilidad de `REPORTADO`, borrado en cascada, múltiples verificaciones y reportes anónimos. La v3 convirtió y organizó documentos; la v4 añadió el plan de cierre y la matriz de evaluación; la v5 implementa carga multimedia e interfaces mínimas por rol. El índice detallado está en [`DOCUMENTOS_Y_VIGENCIA.md`](DOCUMENTOS_Y_VIGENCIA.md); pruebas y límites están en [`VALIDACION_Y_PENDIENTES.md`](VALIDACION_Y_PENDIENTES.md) y en [`IMPLEMENTACION_MULTIMEDIA_Y_FUNCIONAMIENTO_INTERFACES.md`](05_PLAN_CIERRE_T4/IMPLEMENTACION_MULTIMEDIA_Y_FUNCIONAMIENTO_INTERFACES.md).
 
 ## 12. Correcciones y evidencia de validación de la copia aislada
 
 Los cambios de seguridad y rutas de esta versión se hicieron en una copia aislada del ZIP vigente. El ZIP fuente original no fue modificado. Se añadieron autenticación JWT, hash bcrypt, autorregistro con rol Usuario forzado, perfil propio, autorización administrativa para CRUD de usuarios/categorías/reportes/verificaciones/evidencias, y controles de propiedad para noticias, comentarios e imágenes. Las noticias públicas se filtran a estado `PUBLICADO`; la moderación registra motivo de rechazo. Los comentarios tienen router independiente y el `usuario_id` se toma del token, no del cuerpo enviado por el cliente.
 
-Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluye `database/migrations/20261122_01_noticias_reportes.sql`; es una migración manual, no se ejecutó aquí y requiere respaldo/revisión antes de aplicarse. Para una base nueva, usar `database/schema.sql`.
+Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluyen `database/migrations/20261122_01_noticias_reportes.sql` y la migración v5 `database/migrations/20261122_02_medios_noticia.sql`; ambas son manuales, no se ejecutaron aquí y requieren respaldo/revisión antes de aplicarse. Para una base nueva, usar `database/schema.sql`.
 
-**Revalidado en staging v3:** 11 pruebas Pytest aprobadas con SQLite en memoria (una advertencia no bloqueante de deprecación Starlette/httpx), compilación Python y build de producción Vite aprobados. La organización PDF v3 no modifica código ni esquema; los archivos heredados se compararon con v2. También se había registrado un smoke HTTP 200 de `/`, `/docs` y `/openapi.json` con URL MySQL ficticia (sin conexión MySQL). **No comprobado:** conexión o persistencia MySQL, aplicación de la migración, carga/descarga real de imágenes, pruebas de todos los CRUD ni despliegue.
+**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. La migración v5 se inspeccionó estáticamente como aditiva y la suite prueba archivos de medios de muestra y categoría existente. **No comprobado:** conexión/persistencia MySQL, ejecución de migraciones, prueba E2E de navegador, análisis completo de formatos reales, despliegue, persistencia de medios tras reiniciar ni CRUD de todos los módulos.
 
 Para iniciar backend, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
 
@@ -355,7 +368,17 @@ Para iniciar backend, configure `backend/.env` con credenciales de una base de p
 - `FUENTES_ORIGINALES/`: DOCX/XLSX/JPEG/PNG editables y de referencia preservados; esta carpeta no sustituye las referencias PDF recibidas.
 - `03_DOCUMENTACION/`: espacio organizado para documentación técnica por componente.
 - `04_MACKUPS/`: espacio destinado a maquetas y recursos de diseño.
+- `05_PLAN_CIERRE_T4/`: plan hasta el 26 de noviembre, presupuesto propuesto de COP 100.000, matriz de los 12 criterios, decisiones de dominio diferidas y documentación v5 de carga multimedia, interfaces y costo.
 - `.agents/skills/`: habilidades especializadas para apoyar tareas de desarrollo con agentes compatibles.
+
+## 13.1. Plan de cierre T4 y checklist ADSO
+
+- [Plan de cierre hasta el 26 de noviembre y presupuesto COP 100.000](05_PLAN_CIERRE_T4/PLAN_DE_CIERRE_26_NOV_COP100000.md)
+- [Matriz de brechas, acciones y evidencias para los 12 criterios](05_PLAN_CIERRE_T4/MATRIZ_CHECKLIST_12_CRITERIOS.md)
+- [Alcance y decisiones propuestas para el futuro](05_PLAN_CIERRE_T4/ALCANCE_DIFERIDO_PARA_FUTURO.md)
+- [Carga multimedia: funcionamiento por rol, límites, costo y verificación v5](05_PLAN_CIERRE_T4/IMPLEMENTACION_MULTIMEDIA_Y_FUNCIONAMIENTO_INTERFACES.md)
+
+Los estados de la matriz separan lo observado de lo pendiente. El plan no demuestra por sí mismo cumplimiento de los 12 criterios, despliegue, MySQL real, evidencia oral ni aprobación del jurado.
 
 ## 14. Identidad visual
 

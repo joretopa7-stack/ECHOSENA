@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     DB_USER: str | None = None
     DB_PASSWORD: SecretStr | None = None
     DB_ECHO: bool = False
+    ECHOSENA_MEDIA_DIR: str | None = None
 
     JWT_SECRET: str
     JWT_ALGORITHM: str = "HS256"

@@ -1,4 +1,4 @@
-# EchoSena — informe de conversión PDF v3
+# EchoSena — informe de validación y cambios v3–v5
 
 **Fecha:** 22 de noviembre de 2026  
 **Proyecto base:** `ECHOSENA-main-corregido-v2.zip`  
@@ -36,3 +36,42 @@ La clasificación de documentos y las decisiones de dominio abiertas se mantiene
 ## Integridad del ZIP v3
 
 El ZIP corregido v3 se generó con 120 archivos. `unzip -t` terminó sin errores; se extrajo en un directorio limpio y los SHA-256 de los **120/120** archivos coinciden con el staging. En la extracción, `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` contienen en conjunto exactamente 22 PDFs y ningún archivo no PDF. El paquete no incluye `.env`, `.venv`, `node_modules`, `dist`, cachés ni bytecode. El ZIP fuente y las versiones corregidas anteriores v1/v2 no se sobrescribieron. El checksum definitivo del ZIP se entrega en su sidecar `.sha256`.
+
+## Alcance documental v4 — plan de cierre T4
+
+La v4 se deriva del ZIP v3 verificado, SHA-256 `94265291a537ce82ed83e4a33d524b36953e772b123f47901f26dea80cba331c`. Añade `05_PLAN_CIERRE_T4/` con calendario hasta el 26 de noviembre, presupuesto propuesto de COP 100.000, matriz criterio por criterio para los 12 renglones y registro separado de decisiones/reglas que se proponen diferir. El README enlaza los documentos.
+
+La v4 es una actualización documental: no modifica código, esquema ni migraciones, y no ejecuta ahora las actividades futuras del plan. Los estados de la matriz son la línea base examinada de v3; la existencia del plan no acredita despliegue, operación MySQL, pruebas nuevas, backup/restore, manuales con capturas reales, retrospectiva ni sustentación. Los resultados de 11 tests SQLite, `compileall` y build Vite son los de la validación v3 y no se presentan como evidencia de cierre de checklist. El presupuesto es una propuesta condicionada a tarifa fija total; no se contrató ni pagó asesoría. No garantiza aprobación del jurado.
+
+El registro de alcance futuro solo incluye decisiones de dominio ambiguas o ampliaciones fuera de la rúbrica. Ninguno de los 12 criterios se elimina como opcional; si alguno no se demuestra en la fecha límite, debe figurar pendiente, con causa y evidencia disponible.
+
+## Empaquetado e integridad de la v4
+
+El ZIP v4 contiene 123 archivos: 120 heredados de v3, de los cuales 118 permanecen idénticos; solo se editaron `README.md` y este informe para documentar la adición; se añadieron los tres documentos de `05_PLAN_CIERRE_T4/`. `unzip -t` terminó sin errores; el ZIP se extrajo en un directorio limpio y los SHA-256 de los **123/123** archivos coinciden con el staging v4. Los nombres UTF-8 acentuados se preservan. `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` conservan 22 PDFs y cero archivos no PDF. Se excluyeron `.env`, `.venv`, `node_modules`, `dist`, cachés y bytecode. El checksum final se entrega en el sidecar `.sha256` junto al ZIP.
+
+Las pruebas de aplicación no se repitieron para v4 porque no cambió código ni esquema. Los resultados funcionales reportados siguen siendo los de v3 y tienen los límites descritos arriba; la comprobación nueva para v4 cubre documentos, estructura, nombres y empaquetado, no ejecución MySQL, despliegue ni cumplimiento futuro de la checklist.
+
+
+## Implementación multimedia v5 — validación local del 22 de noviembre de 2026
+
+La versión v5 se deriva del ZIP v4 indicado en `05_PLAN_CIERRE_T4/PLAN_DE_CIERRE_26_NOV_COP100000.md`. v3 y v4 se mantuvieron intactas. Se añadió la API `medios_noticia`, su modelo/relación, schema y migración `database/migrations/20261122_02_medios_noticia.sql`; la UI React ahora incluye registro/login, vistas mínimas por rol, creación de noticia con categoría obligatoria, previsualización/carga de medios, selección de portada, consulta de adjuntos y moderación editorial. Se conservaron el router y la tabla heredados `imagenes_noticia`.
+
+| Verificación v5 | Resultado | Alcance/límite |
+|---|---|---|
+| `python -m pytest -q` | **17 aprobadas** | SQLite desechable; incluye seis pruebas nuevas para carga, lectura, permisos, firma/tipo/tamaño/cupos, portada, borrado/protección de ruta y categoría existente. Archivos de bytes sintéticos/de prueba, no corpus real decodificable. |
+| Advertencia de prueba | 1 advertencia | Starlette avisa de la deprecación de usar `httpx` con `starlette.testclient`; no bloqueó la suite. |
+| `python -m compileall -q app tests` | Aprobado | Sintaxis de backend. |
+| `npm run build` | Aprobado | Vite 7.3.6; 30 módulos transformados. |
+| Migración `20261122_02_medios_noticia.sql` | Inspección estática aprobada | Crea tabla aditiva con FK; no contiene `DROP`, `TRUNCATE` o `DELETE`; no fue ejecutada en MySQL. |
+| Límites/portada/categoría | Verificados en código y pruebas parciales | Firma binaria inicial y MIME/extension allowlist, no decodificación integral del formato; categoría existente se revisa en backend; cover por defecto, cambio único y fallback al borrar. |
+
+**No comprobado en v5:** no se conectó ni migró una instancia MySQL; no se hizo prueba E2E en navegador; no se probaron imágenes/videos reales completos ni reproducción de video en navegador; no hay despliegue accesible fuera de local; no se probó retención al reiniciar, backup/restore de bytes o costo de almacenamiento duradero. El almacenamiento local configurable permite probar el flujo de API, pero puede ser efímero en hosting. No usar el resultado de SQLite como evidencia de MySQL ni el build como prueba de integración en vivo.
+
+Los endpoints de medios están protegidos por autorización backend. Los adjuntos de noticias no públicas quedan disponibles para el autor y Administrador; el público obtiene únicamente medios de noticias `PUBLICADO`. El directorio predeterminado es `backend/media/noticias`, configurable con `ECHOSENA_MEDIA_DIR`; `.gitignore` excluye los uploads runtime. Las reglas/tamaños actuales son decisiones técnicas provisionales y deben confirmarse antes de producción.
+
+La implementación no cambia la matriz de aprobación del jurado: v5 aporta evidencia parcial para D2 y documentación de la funcionalidad, pero no demuestra por sí sola los 12 criterios. La actualización por criterio está en `05_PLAN_CIERRE_T4/MATRIZ_CHECKLIST_12_CRITERIOS.md`. Las comprobaciones de extracción limpia, igualdad de archivos heredados y SHA-256 del ZIP v5 se registran en la sección siguiente.
+
+
+### Empaquetado final v5 — comprobación posterior
+
+Se generó `ECHOSENA-main-v5-multimedia.zip` como archivo nuevo, sin sobrescribir el ZIP base v4. El ZIP contiene **132 archivos**: los 123 archivos heredados de v4 están presentes (16 actualizados y 9 añadidos), sin archivos heredados faltantes. `unzip -t` aprobó; tras extraer en una carpeta limpia, los SHA-256 de los **132/132** archivos coincidieron con el staging. Las carpetas `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` conservan 22 PDFs y cero archivos no PDF. No se incluyeron `.env`, dependencias, builds, cachés, bytecode ni medios runtime; se conservaron `.env.example` de backend y frontend. El checksum exacto del ZIP final está en el sidecar `.sha256` entregado junto al archivo. El checksum de la base v4 se revalidó y permanece `048525bed090218edb292193640b40b447f16da1fcde4eeabfb7e11e4f2b0f2e`.

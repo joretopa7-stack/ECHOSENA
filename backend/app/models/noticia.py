@@ -20,6 +20,7 @@ class Noticia(Base):
     usuario = relationship("Usuario", back_populates="noticias")
     categoria = relationship("Categoria", back_populates="noticias")
     imagenes = relationship("ImagenNoticia", back_populates="noticia", passive_deletes=True)
+    medios = relationship("MedioNoticia", back_populates="noticia", passive_deletes=True)
     comentarios = relationship("Comentario", back_populates="noticia", passive_deletes=True)
     reportes = relationship("Reporte", back_populates="noticia", passive_deletes=True)
     verificaciones = relationship("Verificacion", back_populates="noticia", passive_deletes=True)
