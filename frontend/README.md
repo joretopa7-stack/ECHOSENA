@@ -35,4 +35,4 @@ Los formatos/tamaños admitidos son JPEG/JPG, PNG o WebP (hasta 5 imágenes de 5
 
 ## Evidencia y límites
 
-En v5, `npm run build` aprobó con Vite 7.3.6. El backend reportó 17 pruebas con SQLite aprobadas. No se ha realizado prueba E2E de navegador, migración/ejecución MySQL, despliegue público ni comprobación de persistencia del almacenamiento multimedia en producción.
+En v5, `npm run build` aprobó con Vite 7.3.6 y el backend reportó 17 pruebas con SQLite aprobadas. Además, frontend, proxy Vite, FastAPI y MySQL 8.0.46 local se conectaron en un smoke test: las consultas de noticias y categorías respondieron HTTP 200 (listas vacías) desde la ruta proxificada. No se ha realizado prueba E2E interactiva de navegador, flujo autenticado, migración sobre una base existente, despliegue público ni comprobación de persistencia multimedia en producción.

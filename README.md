@@ -332,10 +332,10 @@ La última ejecución registrada para v5 terminó con **17 pruebas aprobadas** (
 
 Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. La v5 añade carga de imagen/video, categoría obligatoria, portada única, selección de portada, flujo Usuario/Administrador y almacenamiento local. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
 
-- Probar la migración y la persistencia en una instancia MySQL de prueba; MySQL no estuvo disponible en el sandbox.
+- Validar la migración para bases existentes y la persistencia de medios en el entorno de destino. En una actualización posterior se aplicó `schema.sql` a MySQL 8.0.46 local de sandbox y se comprobaron lecturas básicas vía API; esto no valida migración de una base existente ni persistencia de uploads.
 - Completar pruebas de CRUD de reportes, categorías, verificaciones y evidencias; la suite actual no cubre todos los flujos.
 - Hacer una prueba E2E de navegador con imágenes/videos completos y prueba de rechazo/visibilidad; las pruebas actuales usan SQLite y archivos binarios pequeños/de prueba.
-- Probar la migración `20261122_02_medios_noticia.sql` y persistencia de medios en una instancia MySQL de prueba; no se ejecutó en MySQL.
+- Aplicar `20261122_02_medios_noticia.sql` sobre una copia desechable de una base existente y comprobar persistencia de medios; esa migración no se ejecutó durante el smoke test de instalación nueva.
 - Configurar almacenamiento durable, cuota, backup/restore, retención y costo de producción; el filesystem local/efímero puede perder archivos al reiniciar.
 - Completar el procedimiento controlado y documentado para aprovisionar la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
 - Completar los datos iniciales cuando sean necesarios.
@@ -357,7 +357,7 @@ Los cambios de seguridad y rutas de esta versión se hicieron en una copia aisla
 
 Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluyen `database/migrations/20261122_01_noticias_reportes.sql` y la migración v5 `database/migrations/20261122_02_medios_noticia.sql`; ambas son manuales, no se ejecutaron aquí y requieren respaldo/revisión antes de aplicarse. Para una base nueva, usar `database/schema.sql`.
 
-**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. La migración v5 se inspeccionó estáticamente como aditiva y la suite prueba archivos de medios de muestra y categoría existente. **No comprobado:** conexión/persistencia MySQL, ejecución de migraciones, prueba E2E de navegador, análisis completo de formatos reales, despliegue, persistencia de medios tras reiniciar ni CRUD de todos los módulos.
+**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. Luego se ejecutó un smoke test local en MySQL 8.0.46: `schema.sql` creó nueve tablas y lecturas de categorías/noticias respondieron 200 a través del proxy de Vite→FastAPI→MySQL (listas vacías, base sin datos). **Pendiente:** migración de base existente, flujos interactivos/E2E, prueba de archivos reales, despliegue externo, persistencia tras reinicio, backup/restore y CRUD de todos los módulos.
 
 Para iniciar backend, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
 
