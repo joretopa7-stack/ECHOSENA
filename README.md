@@ -115,16 +115,16 @@ La presencia de un módulo o ruta en el código no significa que toda su funcion
 ECHOSENA/
 │
 ├── 01_ANÁLISIS_INICIAL/
-│   ├── Requisitos funcionales
-│   ├── Reglas de negocio
-│   ├── Lista de funcionalidades
-│   └── Diagnóstico inicial
+│   ├── PDF_RECIBIDOS/
+│   └── PDF_CONVERSIONES_FUENTES/
 │
 ├── 02_MODELOS/
-│   ├── MER.png
-│   ├── MR.png
-│   ├── Diagramas de caso de uso
-│   └── Diccionario de datos
+│   ├── PDF_RECIBIDOS/
+│   └── PDF_CONVERSIONES_FUENTES/
+│
+├── FUENTES_ORIGINALES/
+│   ├── 01_ANÁLISIS_INICIAL/ (DOCX/XLSX/JPEG preservados)
+│   └── 02_MODELOS/ (XLSX/PNG preservados)
 │
 ├── backend/
 │   ├── app/
@@ -168,6 +168,8 @@ ECHOSENA/
 │
 ├── .AGENTS.md
 ├── .gitignore
+├── DOCUMENTOS_Y_VIGENCIA.md
+├── VALIDACION_Y_PENDIENTES.md
 └── README.md
 ```
 
@@ -233,11 +235,24 @@ Activarlo en Windows PowerShell:
 .venv\Scripts\Activate.ps1
 ```
 
-Crear el archivo `.env` tomando como referencia `.env.example` y configurar las credenciales locales. No publicar contraseñas ni claves reales.
+Crear `backend/.env` tomando como referencia `backend/.env.example`. La configuración carga ese archivo desde `backend/`, independientemente del directorio desde el que se inicie la API. No publicar contraseñas ni claves reales.
 
-**Importante — configuración pendiente de unificación:** el código de conexión (`app/config/database.py`) obtiene `DATABASE_URL`, mientras que `backend/.env.example` presenta variables separadas (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`). Esta diferencia debe resolverse antes de considerar reproducible la conexión a MySQL. No se debe asumir que basta con copiar el archivo de ejemplo.
+Para la conexión use **una** de estas formas:
 
-El archivo de dependencias disponible se llama `requeriments.txt` y está guardado en UTF-16. Antes de instalarlo con pip, debe normalizarse a UTF-8 y verificarse su contenido. No se ha certificado aquí una instalación limpia de dependencias.
+1. **Variables separadas (recomendado):** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
+2. **URL completa:** `DATABASE_URL=mysql+pymysql://usuario:contraseña_codificada@host:3306/base_de_datos`.
+
+Si se definen ambas, `DATABASE_URL` tiene prioridad. Al usar URL completa, codifique en URL los caracteres reservados de usuario o contraseña. `DB_ECHO` controla el registro de consultas SQL y queda desactivado por defecto.
+
+Para comprobar la configuración sin conectarse ni modificar la base de datos, desde `backend/` ejecute:
+
+```bash
+python -c "from app.config.database import engine; print(engine.dialect.name, engine.url.render_as_string(hide_password=True))"
+```
+
+El resultado debe indicar el dialecto MySQL y ocultar la contraseña. Esta comprobación solo valida la configuración local. Para comprobar conectividad real, MySQL debe estar en ejecución y configurado; el proyecto no modifica el esquema automáticamente.
+
+El archivo estándar `backend/requirements.txt` está en UTF-8 y puede instalarse con `pip install -r requirements.txt`. Se conserva `backend/requeriments.txt` como archivo legado de la entrega fuente; estaba guardado en UTF-16LE y no debe usarse para una instalación nueva.
 
 Una vez resuelta la configuración y las dependencias, desde `backend/` se puede iniciar la API con:
 
@@ -291,39 +306,58 @@ Estas direcciones corresponden a la configuración local habitual; pueden cambia
 
 ## 10. Pruebas y calidad
 
-La carpeta `backend/tests/` contiene archivos de prueba para usuarios, noticias y comentarios. En el estado del repositorio revisado, esos archivos están vacíos.
+La suite `backend/tests/` incluye seis pruebas de configuración DB/seguridad y cinco pruebas de integración con FastAPI/SQLite en memoria. Las pruebas de integración cubren registro con bcrypt, login/JWT, rol asignado por servidor, controles administrativos, visibilidad de noticias, autoría de comentarios y contrato de imágenes.
 
-Por tanto, **la existencia de la carpeta de pruebas no representa una suite automatizada funcional ni evidencia de cobertura**. Es necesario implementar los casos, preparar los datos de prueba y ejecutarlos en un entorno controlado.
-
-Comando previsto para ejecutar pruebas una vez implementadas:
+Para ejecutar la suite desde `backend/`:
 
 ```bash
-pytest
+PYTHONPATH=. pytest -q
 ```
+
+La última ejecución en el sandbox terminó con **11 pruebas aprobadas**. Usa SQLite desechable para los flujos de API; no acredita conectividad, DDL ni persistencia en MySQL.
 
 ## 11. Estado y consideraciones actuales
 
-Este repositorio se encuentra en desarrollo. Antes de considerar el sistema listo para aceptación o despliegue, se deben verificar, entre otros, los siguientes puntos:
+Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
 
-- Unificar la configuración de conexión a MySQL.
-- Normalizar y validar el archivo de dependencias del backend.
-- Completar las pruebas automatizadas y generar evidencia de ejecución.
-- Verificar los flujos completos entre frontend, API y base de datos.
-- Validar los controles de autenticación y autorización que exijan los requisitos.
+- Probar la migración y la persistencia en una instancia MySQL de prueba; MySQL no estuvo disponible en el sandbox.
+- Completar pruebas de CRUD de reportes, categorías, verificaciones, evidencias e imágenes; la suite actual no cubre todos los flujos.
+- Implementar y probar la carga/servicio seguro de archivos de imagen; el endpoint actual administra metadatos/rutas.
+- Completar autenticación en la interfaz React: el cliente actual consulta recursos públicos y no incluye formularios de login/administración.
+- Definir el procedimiento aprobado para crear la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
 - Completar los datos iniciales cuando sean necesarios.
 - Documentar los procedimientos de instalación, respaldo, restauración y despliegue.
 
 No se debe interpretar la documentación, los nombres de módulos o la estructura de carpetas como prueba de que una funcionalidad está terminada.
 
-## 12. Documentación complementaria
+## 11.1. Autoridad documental y discrepancias pendientes
 
-- `01_ANÁLISIS_INICIAL/`: requisitos, reglas de negocio y análisis inicial.
-- `02_MODELOS/`: modelos de datos, diagramas y diccionario de datos.
+Las carpetas `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` contienen únicamente PDFs organizados en `PDF_RECIBIDOS/` y `PDF_CONVERSIONES_FUENTES/`. Los 11 DOCX/XLSX/JPEG/PNG originales se preservan sin modificar en `FUENTES_ORIGINALES/`. El PDF recibido `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/REQUISITOS_FUNCIONALES_ECHOSENA_SIN_LOGIN.pdf` se declara vigente en su contenido y reemplaza el alcance anterior «Sin Autenticación», pese a conservar “SIN_LOGIN” en el nombre. `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/Reglas_de_Negocio_ECHOSENA.pdf` describe las reglas del esquema actual: RN-02 limita los roles a Usuario y Administrador, RN-03 asigna Usuario por defecto en el registro público y RN-22 documenta controles CRUD pendientes en la revisión.
+
+Los requisitos y reglas identificados como anteriores/no vigentes son antecedentes. La lista de funcionalidades, el taller, la imagen de referencia, los diagramas, el diccionario, el MER y el MR no declaran por sí solos vigencia formal. Hay discrepancias de actores/roles y estados, entre ellas Verificador frente a Usuario/Administrador y `PUBLICADA` frente a `PUBLICADO`. Los archivos con sufijo `_DESDE_DOCX_ORIGINAL`, `_DESDE_XLSX_ORIGINAL` o `_DESDE_IMAGEN_ORIGINAL` son conversiones de la fuente y no reemplazan los PDFs recibidos; se conservaron ambas procedencias porque la paginación o el contenido pueden diferir.
+
+Antes de alterar requisitos, esquema o comportamiento, siguen pendientes las decisiones sobre el rol Verificador, la semántica y visibilidad de `REPORTADO`, borrado en cascada, múltiples verificaciones y reportes anónimos. Esta edición solo convierte y organiza documentos; no modificó el código. El índice detallado está en [`DOCUMENTOS_Y_VIGENCIA.md`](DOCUMENTOS_Y_VIGENCIA.md); pruebas y límites están en [`VALIDACION_Y_PENDIENTES.md`](VALIDACION_Y_PENDIENTES.md).
+
+## 12. Correcciones y evidencia de validación de la copia aislada
+
+Los cambios de seguridad y rutas de esta versión se hicieron en una copia aislada del ZIP vigente. El ZIP fuente original no fue modificado. Se añadieron autenticación JWT, hash bcrypt, autorregistro con rol Usuario forzado, perfil propio, autorización administrativa para CRUD de usuarios/categorías/reportes/verificaciones/evidencias, y controles de propiedad para noticias, comentarios e imágenes. Las noticias públicas se filtran a estado `PUBLICADO`; la moderación registra motivo de rechazo. Los comentarios tienen router independiente y el `usuario_id` se toma del token, no del cuerpo enviado por el cliente.
+
+Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluye `database/migrations/20261122_01_noticias_reportes.sql`; es una migración manual, no se ejecutó aquí y requiere respaldo/revisión antes de aplicarse. Para una base nueva, usar `database/schema.sql`.
+
+**Revalidado en staging v3:** 11 pruebas Pytest aprobadas con SQLite en memoria (una advertencia no bloqueante de deprecación Starlette/httpx), compilación Python y build de producción Vite aprobados. La organización PDF v3 no modifica código ni esquema; los archivos heredados se compararon con v2. También se había registrado un smoke HTTP 200 de `/`, `/docs` y `/openapi.json` con URL MySQL ficticia (sin conexión MySQL). **No comprobado:** conexión o persistencia MySQL, aplicación de la migración, carga/descarga real de imágenes, pruebas de todos los CRUD ni despliegue.
+
+Para iniciar backend, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
+
+## 13. Documentación complementaria
+
+- `01_ANÁLISIS_INICIAL/`: PDFs recibidos y exportaciones etiquetadas desde las fuentes originales.
+- `02_MODELOS/`: PDFs recibidos y exportaciones etiquetadas de los modelos/diccionario.
+- `FUENTES_ORIGINALES/`: DOCX/XLSX/JPEG/PNG editables y de referencia preservados; esta carpeta no sustituye las referencias PDF recibidas.
 - `03_DOCUMENTACION/`: espacio organizado para documentación técnica por componente.
 - `04_MACKUPS/`: espacio destinado a maquetas y recursos de diseño.
 - `.agents/skills/`: habilidades especializadas para apoyar tareas de desarrollo con agentes compatibles.
 
-## 13. Identidad visual
+## 14. Identidad visual
 
 La presentación de este README toma como referencia el uso del blanco como fondo predominante y el verde institucional SENA (`#39A900`) como color de acento, de acuerdo con el Manual de Identidad Visual SENA 2024.
 

@@ -1,133 +1,83 @@
-# Importa las herramientas necesarias de FastAPI
-from fastapi import APIRouter, Depends, HTTPException
-
-# Importa la sesión de SQLAlchemy
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-# Importa la conexión a la base de datos
 from app.config.database import get_db
-
-# Importa los schemas de usuario
+from app.controllers import usuario
 from app.schemas.usuario import (
     UsuarioCreate,
+    UsuarioProfileUpdate,
+    UsuarioResponse,
     UsuarioUpdate,
-    UsuarioResponse
 )
-
-# Importa el controller de usuarios
-from app.controllers import usuario
+from app.security import get_current_user, require_admin
 
 
-# Crea el router correspondiente a usuarios
-router = APIRouter(
-    prefix="/api/usuarios",
-    tags=["Usuarios"]
-)
+router = APIRouter(prefix="/api/usuarios", tags=["Usuarios"])
 
 
-# ==========================================
-# LISTAR TODOS LOS USUARIOS
-# ==========================================
-@router.get(
-    "/",
-    response_model=list[UsuarioResponse]
-)
+@router.post("/", response_model=UsuarioResponse, status_code=status.HTTP_201_CREATED)
+def crear_usuario(datos: UsuarioCreate, db: Session = Depends(get_db)):
+    # El alta pública siempre asigna Usuario; `rol` no forma parte del schema.
+    return usuario.crear_usuario(db, datos)
+
+
+@router.get("/me", response_model=UsuarioResponse)
+def consultar_perfil(actual=Depends(get_current_user)):
+    return actual
+
+
+@router.put("/me", response_model=UsuarioResponse)
+def actualizar_perfil(
+    datos: UsuarioProfileUpdate,
+    db: Session = Depends(get_db),
+    actual=Depends(get_current_user),
+):
+    actualizado = usuario.actualizar_usuario(db, actual.id, UsuarioUpdate(**datos.model_dump(exclude_unset=True)))
+    if actualizado is None:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    return actualizado
+
+
+@router.get("/", response_model=list[UsuarioResponse])
 def listar_usuarios(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
     return usuario.obtener_usuarios(db)
 
 
-# ==========================================
-# BUSCAR UN USUARIO POR ID
-# ==========================================
-@router.get(
-    "/{id}",
-    response_model=UsuarioResponse
-)
+@router.get("/{id}", response_model=UsuarioResponse)
 def consultar_usuario(
     id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
-    resultado = usuario.obtener_usuario(
-        db,
-        id
-    )
-
+    resultado = usuario.obtener_usuario(db, id)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Usuario no encontrado"
-        )
-
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return resultado
 
 
-# ==========================================
-# CREAR UN USUARIO
-# ==========================================
-@router.post(
-    "/",
-    response_model=UsuarioResponse,
-    status_code=201
-)
-def crear_usuario(
-    datos: UsuarioCreate,
-    db: Session = Depends(get_db)
-):
-    return usuario.crear_usuario(
-        db,
-        datos
-    )
-
-
-# ==========================================
-# ACTUALIZAR UN USUARIO
-# ==========================================
-@router.put(
-    "/{id}",
-    response_model=UsuarioResponse
-)
+@router.put("/{id}", response_model=UsuarioResponse)
 def actualizar_usuario(
     id: int,
     datos: UsuarioUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
-    resultado = usuario.actualizar_usuario(
-        db,
-        id,
-        datos
-    )
-
+    resultado = usuario.actualizar_usuario(db, id, datos)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Usuario no encontrado"
-        )
-
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return resultado
 
 
-# ==========================================
-# ELIMINAR UN USUARIO
-# ==========================================
-@router.delete(
-    "/{id}",
-    response_model=UsuarioResponse
-)
+@router.delete("/{id}", response_model=UsuarioResponse)
 def eliminar_usuario(
     id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
-    resultado = usuario.eliminar_usuario(
-        db,
-        id
-    )
-
+    resultado = usuario.eliminar_usuario(db, id)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Usuario no encontrado"
-        )
-
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return resultado

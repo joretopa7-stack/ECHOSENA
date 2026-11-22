@@ -1,5 +1,16 @@
+# Python environments, caches and test output
 venv/
-.env
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies and build output
 node_modules/
+dist/
+
+# Local secrets and logs
+.env
+*.log

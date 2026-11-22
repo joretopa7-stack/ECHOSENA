@@ -35,6 +35,7 @@ CREATE TABLE noticias (
     titulo VARCHAR(200) NOT NULL,
     contenido TEXT NOT NULL,
     estado ENUM('PENDIENTE', 'PUBLICADO', 'RECHAZADO', 'REPORTADO') NOT NULL DEFAULT 'PENDIENTE',
+    motivo_rechazo TEXT NULL,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_publicacion TIMESTAMP NULL,
 
@@ -101,7 +102,7 @@ CREATE TABLE reportes (
     noticia_id INT NOT NULL,
     usuario_id INT NULL,
     motivo TEXT NOT NULL,
-    estado ENUM('Pendiente', 'Aceptado', 'Rechazado') NOT NULL DEFAULT 'PENDIENTE',
+    estado ENUM('Pendiente', 'Aceptado', 'Rechazado') NOT NULL DEFAULT 'Pendiente',
     fecha_reporte TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_reporte_noticia

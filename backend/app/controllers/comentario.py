@@ -1,59 +1,53 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.imagen_noticia import ImagenNoticia
-from app.schemas.imagen_noticia import ImagenNoticiaCreate
+from app.models.comentario import Comentario
+from app.schemas.comentario import ComentarioCreate, ComentarioUpdate
 
 
-def obtener_imagenes_por_noticia(
-    db: Session,
-    noticia_id: int
-):
-    return db.query(ImagenNoticia).filter(
-        ImagenNoticia.noticia_id == noticia_id
-    ).all()
+def obtener_comentarios_por_noticia(db: Session, noticia_id: int):
+    return (
+        db.query(Comentario)
+        .filter(Comentario.noticia_id == noticia_id)
+        .order_by(Comentario.fecha_creacion.asc(), Comentario.id.asc())
+        .all()
+    )
 
 
-def obtener_imagen(
-    db: Session,
-    imagen_id: int
-):
-    return db.query(ImagenNoticia).filter(
-        ImagenNoticia.id == imagen_id
-    ).first()
+def obtener_comentario(db: Session, comentario_id: int):
+    return db.query(Comentario).filter(Comentario.id == comentario_id).first()
 
 
-def crear_imagen(
-    db: Session,
-    datos: ImagenNoticiaCreate
-):
-    imagen = ImagenNoticia(
+def crear_comentario(db: Session, datos: ComentarioCreate, usuario_id: int):
+    registro = Comentario(
         noticia_id=datos.noticia_id,
-        nombre_archivo=datos.nombre_archivo,
-        ruta_archivo=datos.ruta_archivo,
-        tipo_mime=datos.tipo_mime,
-        tamano=datos.tamano
+        usuario_id=usuario_id,
+        contenido=datos.contenido,
     )
+    db.add(registro)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
+    db.refresh(registro)
+    return registro
 
-    db.add(imagen)
-    db.commit()
-    db.refresh(imagen)
 
-    return imagen
-
-
-def eliminar_imagen(
-    db: Session,
-    imagen_id: int
-):
-    imagen = obtener_imagen(
-        db,
-        imagen_id
-    )
-
-    if imagen is None:
+def actualizar_comentario(db: Session, comentario_id: int, datos: ComentarioUpdate):
+    registro = obtener_comentario(db, comentario_id)
+    if registro is None:
         return None
-
-    db.delete(imagen)
+    registro.contenido = datos.contenido
     db.commit()
+    db.refresh(registro)
+    return registro
 
-    return imagen
+
+def eliminar_comentario(db: Session, comentario_id: int):
+    registro = obtener_comentario(db, comentario_id)
+    if registro is None:
+        return None
+    db.delete(registro)
+    db.commit()
+    return registro

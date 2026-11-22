@@ -1,107 +1,108 @@
-# Importa la sesión de SQLAlchemy
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, status
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-# Importa el modelo de noticias
+from app.models.categoria import Categoria
 from app.models.noticia import Noticia
-
-# Importa los schemas de noticias
-from app.schemas.noticia import (
-    NoticiaCreate,
-    NoticiaUpdate
-)
+from app.schemas.noticia import NoticiaCreate, NoticiaEstadoUpdate, NoticiaUpdate
 
 
-# ==========================================
-# OBTENER TODAS LAS NOTICIAS
-# ==========================================
-def obtener_noticias(
-    db: Session
-):
-    return db.query(Noticia).all()
+ESTADOS_PUBLICOS = {"PUBLICADO"}
 
 
-# ==========================================
-# OBTENER UNA NOTICIA POR ID
-# ==========================================
-def obtener_noticia(
-    db: Session,
-    noticia_id: int
-):
-    return db.query(Noticia).filter(
-        Noticia.id == noticia_id
-    ).first()
+def obtener_noticias(db: Session, usuario_actual=None):
+    consulta = db.query(Noticia)
+    if usuario_actual is None:
+        consulta = consulta.filter(Noticia.estado == "PUBLICADO")
+    elif usuario_actual.rol != "Administrador":
+        consulta = consulta.filter(
+            or_(Noticia.estado == "PUBLICADO", Noticia.usuario_id == usuario_actual.id)
+        )
+    return consulta.order_by(
+        Noticia.fecha_publicacion.desc(), Noticia.id.desc()
+    ).all()
 
 
-# ==========================================
-# CREAR UNA NOTICIA
-# ==========================================
-def crear_noticia(
-    db: Session,
-    datos: NoticiaCreate
-):
-    noticia = Noticia(
-        usuario_id=datos.usuario_id,
+def obtener_noticia(db: Session, noticia_id: int, usuario_actual=None):
+    resultado = db.query(Noticia).filter(Noticia.id == noticia_id).first()
+    if resultado is None:
+        return None
+    if resultado.estado in ESTADOS_PUBLICOS:
+        return resultado
+    if usuario_actual is not None and (
+        usuario_actual.rol == "Administrador" or resultado.usuario_id == usuario_actual.id
+    ):
+        return resultado
+    return None
+
+
+def crear_noticia(db: Session, datos: NoticiaCreate, usuario_id: int):
+    if db.query(Categoria.id).filter(Categoria.id == datos.categoria_id).first() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoría no encontrada")
+
+    registro = Noticia(
+        usuario_id=usuario_id,
         categoria_id=datos.categoria_id,
         titulo=datos.titulo,
-        contenido=datos.contenido
+        contenido=datos.contenido,
+        estado="PENDIENTE",
     )
+    db.add(registro)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No se pudo crear la noticia por conflicto de datos.") from None
+    db.refresh(registro)
+    return registro
 
-    db.add(noticia)
-    db.commit()
-    db.refresh(noticia)
 
-    return noticia
-
-
-# ==========================================
-# ACTUALIZAR UNA NOTICIA
-# ==========================================
-def actualizar_noticia(
-    db: Session,
-    noticia_id: int,
-    datos: NoticiaUpdate
-):
-    noticia = obtener_noticia(
-        db,
-        noticia_id
-    )
-
-    if noticia is None:
+def actualizar_noticia(db: Session, noticia_id: int, datos: NoticiaUpdate):
+    registro = db.query(Noticia).filter(Noticia.id == noticia_id).first()
+    if registro is None:
         return None
 
-    datos_actualizados = datos.model_dump(
-        exclude_unset=True
-    )
+    valores = datos.model_dump(exclude_unset=True)
+    if "categoria_id" in valores and db.query(Categoria.id).filter(Categoria.id == valores["categoria_id"]).first() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoría no encontrada")
+    for campo, valor in valores.items():
+        setattr(registro, campo, valor)
 
-    for campo, valor in datos_actualizados.items():
-        setattr(
-            noticia,
-            campo,
-            valor
-        )
-
-    db.commit()
-    db.refresh(noticia)
-
-    return noticia
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No se pudo actualizar la noticia por conflicto de datos.") from None
+    db.refresh(registro)
+    return registro
 
 
-# ==========================================
-# ELIMINAR UNA NOTICIA
-# ==========================================
-def eliminar_noticia(
-    db: Session,
-    noticia_id: int
-):
-    noticia = obtener_noticia(
-        db,
-        noticia_id
-    )
-
-    if noticia is None:
+def actualizar_estado_noticia(db: Session, noticia_id: int, datos: NoticiaEstadoUpdate):
+    registro = db.query(Noticia).filter(Noticia.id == noticia_id).first()
+    if registro is None:
         return None
 
-    db.delete(noticia)
-    db.commit()
+    registro.estado = datos.estado
+    if datos.estado == "RECHAZADO":
+        registro.motivo_rechazo = datos.motivo_rechazo
+        registro.fecha_publicacion = None
+    else:
+        registro.motivo_rechazo = None
+        if registro.fecha_publicacion is None:
+            registro.fecha_publicacion = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    return noticia
+    db.commit()
+    db.refresh(registro)
+    return registro
+
+
+def eliminar_noticia(db: Session, noticia_id: int):
+    registro = db.query(Noticia).filter(Noticia.id == noticia_id).first()
+    if registro is None:
+        return None
+    db.delete(registro)
+    db.commit()
+    return registro

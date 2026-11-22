@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes import (
+    auth,
     usuarios,
     categoria,
     noticias,
@@ -28,6 +29,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(categoria.router)
 app.include_router(noticias.router)

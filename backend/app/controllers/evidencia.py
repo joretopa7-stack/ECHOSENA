@@ -1,103 +1,49 @@
-# Importa la sesión de SQLAlchemy
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-# Importa el modelo de evidencia
 from app.models.evidencia import Evidencia
-
-# Importa los schemas de evidencia
-from app.schemas.evidencia import (
-    EvidenciaCreate,
-    EvidenciaUpdate
-)
+from app.models.verificacion import Verificacion
+from app.schemas.evidencia import EvidenciaCreate, EvidenciaUpdate
 
 
-# ==========================================
-# OBTENER TODAS LAS EVIDENCIAS
-# ==========================================
-def obtener_evidencias(
-    db: Session
-):
-    return db.query(Evidencia).all()
+def obtener_evidencias(db: Session):
+    return db.query(Evidencia).order_by(Evidencia.id.desc()).all()
 
 
-# ==========================================
-# OBTENER UNA EVIDENCIA POR ID
-# ==========================================
-def obtener_evidencia(
-    db: Session,
-    evidencia_id: int
-):
-    return db.query(Evidencia).filter(
-        Evidencia.id == evidencia_id
-    ).first()
+def obtener_evidencia(db: Session, evidencia_id: int):
+    return db.query(Evidencia).filter(Evidencia.id == evidencia_id).first()
 
 
-# ==========================================
-# CREAR UNA EVIDENCIA
-# ==========================================
-def crear_evidencia(
-    db: Session,
-    datos: EvidenciaCreate
-):
-    evidencia = Evidencia(
+def crear_evidencia(db: Session, datos: EvidenciaCreate):
+    if db.query(Verificacion.id).filter(Verificacion.id == datos.verificacion_id).first() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Verificación no encontrada")
+    registro = Evidencia(
         verificacion_id=datos.verificacion_id,
         nombre=datos.nombre,
         descripcion=datos.descripcion,
-        url=datos.url
+        url=datos.url,
     )
-
-    db.add(evidencia)
+    db.add(registro)
     db.commit()
-    db.refresh(evidencia)
+    db.refresh(registro)
+    return registro
 
-    return evidencia
 
-
-# ==========================================
-# ACTUALIZAR UNA EVIDENCIA
-# ==========================================
-def actualizar_evidencia(
-    db: Session,
-    evidencia_id: int,
-    datos: EvidenciaUpdate
-):
-    evidencia = obtener_evidencia(
-        db,
-        evidencia_id
-    )
-
-    if evidencia is None:
+def actualizar_evidencia(db: Session, evidencia_id: int, datos: EvidenciaUpdate):
+    registro = obtener_evidencia(db, evidencia_id)
+    if registro is None:
         return None
-
-    datos_actualizados = datos.model_dump(
-        exclude_unset=True
-    )
-
-    for campo, valor in datos_actualizados.items():
-        setattr(evidencia, campo, valor)
-
+    for campo, valor in datos.model_dump(exclude_unset=True).items():
+        setattr(registro, campo, valor)
     db.commit()
-    db.refresh(evidencia)
+    db.refresh(registro)
+    return registro
 
-    return evidencia
 
-
-# ==========================================
-# ELIMINAR UNA EVIDENCIA
-# ==========================================
-def eliminar_evidencia(
-    db: Session,
-    evidencia_id: int
-):
-    evidencia = obtener_evidencia(
-        db,
-        evidencia_id
-    )
-
-    if evidencia is None:
+def eliminar_evidencia(db: Session, evidencia_id: int):
+    registro = obtener_evidencia(db, evidencia_id)
+    if registro is None:
         return None
-
-    db.delete(evidencia)
+    db.delete(registro)
     db.commit()
-
-    return evidencia
+    return registro

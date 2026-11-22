@@ -1,111 +1,86 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
-
+from app.controllers import noticia
 from app.schemas.noticia import (
     NoticiaCreate,
+    NoticiaEstadoUpdate,
+    NoticiaResponse,
     NoticiaUpdate,
-    NoticiaResponse
 )
-
-from app.controllers import noticia
-
-
-router = APIRouter(
-    prefix="/api/noticias",
-    tags=["Noticias"]
-)
+from app.security import get_current_user, get_optional_user, require_admin
 
 
-@router.get(
-    "/",
-    response_model=list[NoticiaResponse]
-)
+router = APIRouter(prefix="/api/noticias", tags=["Noticias"])
+
+
+@router.get("/", response_model=list[NoticiaResponse])
 def listar_noticias(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    actual=Depends(get_optional_user),
 ):
-    return noticia.obtener_noticias(db)
+    return noticia.obtener_noticias(db, actual)
 
 
-@router.get(
-    "/{id}",
-    response_model=NoticiaResponse
-)
+@router.get("/{id}", response_model=NoticiaResponse)
 def consultar_noticia(
     id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    actual=Depends(get_optional_user),
 ):
-    resultado = noticia.obtener_noticia(
-        db,
-        id
-    )
-
+    resultado = noticia.obtener_noticia(db, id, actual)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Noticia no encontrada"
-        )
-
+        raise HTTPException(status_code=404, detail="Noticia no encontrada")
     return resultado
 
 
-@router.post(
-    "/",
-    response_model=NoticiaResponse,
-    status_code=201
-)
+@router.post("/", response_model=NoticiaResponse, status_code=status.HTTP_201_CREATED)
 def crear_noticia(
     datos: NoticiaCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    actual=Depends(get_current_user),
 ):
-    return noticia.crear_noticia(
-        db,
-        datos
-    )
+    return noticia.crear_noticia(db, datos, actual.id)
 
 
-@router.put(
-    "/{id}",
-    response_model=NoticiaResponse
-)
+@router.put("/{id}", response_model=NoticiaResponse)
 def actualizar_noticia(
     id: int,
     datos: NoticiaUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    actual=Depends(get_current_user),
 ):
-    resultado = noticia.actualizar_noticia(
-        db,
-        id,
-        datos
-    )
+    existente = noticia.obtener_noticia(db, id, actual)
+    if existente is None:
+        raise HTTPException(status_code=404, detail="Noticia no encontrada")
+    if actual.rol != "Administrador" and (
+        existente.usuario_id != actual.id or existente.estado != "PENDIENTE"
+    ):
+        raise HTTPException(status_code=403, detail="Solo puedes editar tus noticias pendientes.")
+    return noticia.actualizar_noticia(db, id, datos)
 
+
+@router.patch("/{id}/estado", response_model=NoticiaResponse)
+def cambiar_estado_noticia(
+    id: int,
+    datos: NoticiaEstadoUpdate,
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
+):
+    resultado = noticia.actualizar_estado_noticia(db, id, datos)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Noticia no encontrada"
-        )
-
+        raise HTTPException(status_code=404, detail="Noticia no encontrada")
     return resultado
 
 
-@router.delete(
-    "/{id}",
-    response_model=NoticiaResponse
-)
+@router.delete("/{id}", response_model=NoticiaResponse)
 def eliminar_noticia(
     id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
-    resultado = noticia.eliminar_noticia(
-        db,
-        id
-    )
-
+    resultado = noticia.eliminar_noticia(db, id)
     if resultado is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Noticia no encontrada"
-        )
-
+        raise HTTPException(status_code=404, detail="Noticia no encontrada")
     return resultado

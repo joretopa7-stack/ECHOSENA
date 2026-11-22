@@ -1,87 +1,49 @@
-# Importa la sesión de SQLAlchemy
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-# Importa el modelo de reporte
+from app.models.noticia import Noticia
 from app.models.reporte import Reporte
-
-# Importa los schemas de reporte
 from app.schemas.reporte import ReporteCreate, ReporteUpdate
 
 
-# Obtiene todos los reportes
 def obtener_reportes(db: Session):
-    return db.query(Reporte).all()
+    return db.query(Reporte).order_by(Reporte.id.desc()).all()
 
 
-# Obtiene un reporte mediante su identificador
-def obtener_reporte(
-    db: Session,
-    reporte_id: int
-):
-    return db.query(Reporte).filter(
-        Reporte.id == reporte_id
-    ).first()
+def obtener_reporte(db: Session, reporte_id: int):
+    return db.query(Reporte).filter(Reporte.id == reporte_id).first()
 
 
-# Crea un nuevo reporte
-def crear_reporte(
-    db: Session,
-    datos: ReporteCreate
-):
-    reporte = Reporte(
+def crear_reporte(db: Session, datos: ReporteCreate, usuario_id: int):
+    noticia = db.query(Noticia).filter(Noticia.id == datos.noticia_id).first()
+    if noticia is None or noticia.estado != "PUBLICADO":
+        raise HTTPException(status_code=404, detail="Noticia publicada no encontrada")
+    registro = Reporte(
         noticia_id=datos.noticia_id,
-        usuario_id=datos.usuario_id,
-        motivo=datos.motivo
+        usuario_id=usuario_id,
+        motivo=datos.motivo,
+        estado="Pendiente",
     )
-
-    db.add(reporte)
+    db.add(registro)
     db.commit()
-    db.refresh(reporte)
+    db.refresh(registro)
+    return registro
 
-    return reporte
 
-
-# Actualiza un reporte existente
-def actualizar_reporte(
-    db: Session,
-    reporte_id: int,
-    datos: ReporteUpdate
-):
-    reporte = obtener_reporte(
-        db,
-        reporte_id
-    )
-
-    if reporte is None:
+def actualizar_reporte(db: Session, reporte_id: int, datos: ReporteUpdate):
+    registro = obtener_reporte(db, reporte_id)
+    if registro is None:
         return None
-
-    datos_actualizados = datos.model_dump(
-        exclude_unset=True
-    )
-
-    for campo, valor in datos_actualizados.items():
-        setattr(reporte, campo, valor)
-
+    registro.estado = datos.estado
     db.commit()
-    db.refresh(reporte)
+    db.refresh(registro)
+    return registro
 
-    return reporte
 
-
-# Elimina un reporte
-def eliminar_reporte(
-    db: Session,
-    reporte_id: int
-):
-    reporte = obtener_reporte(
-        db,
-        reporte_id
-    )
-
-    if reporte is None:
+def eliminar_reporte(db: Session, reporte_id: int):
+    registro = obtener_reporte(db, reporte_id)
+    if registro is None:
         return None
-
-    db.delete(reporte)
+    db.delete(registro)
     db.commit()
-
-    return reporte
+    return registro

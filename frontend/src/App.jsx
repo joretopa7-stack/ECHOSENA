@@ -269,7 +269,11 @@ export default function App() {
             {imagenes.length > 0 && (
               <div className="image-list">
                 {imagenes.map((imagen) => (
-                  <img key={imagen.id_imagen ?? imagen.id ?? imagen.url} src={imagen.url} alt={imagen.descripcion || 'Imagen de la noticia'} />
+                  <img
+                    key={imagen.id_imagen ?? imagen.id ?? imagen.url ?? imagen.ruta_archivo}
+                    src={imagen.url ?? imagen.ruta_archivo}
+                    alt={imagen.descripcion || imagen.nombre_archivo || 'Imagen de la noticia'}
+                  />
                 ))}
               </div>
             )}
