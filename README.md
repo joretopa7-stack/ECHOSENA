@@ -156,7 +156,7 @@ ECHOSENA/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── 03_DOCUMENTACION/
+├── 03_DOCUMENTACION_DESARROLLO/
 │   ├── frontend_DOCS/
 │   ├── backend_DOCS/
 │   ├── database_DOCS/
@@ -168,6 +168,8 @@ ECHOSENA/
 │   ├── PLAN_DE_CIERRE_26_NOV_COP100000.md
 │   ├── MATRIZ_CHECKLIST_12_CRITERIOS.md
 │   └── ALCANCE_DIFERIDO_PARA_FUTURO.md
+│
+├── 06_DOCUMENTACION_DESPLIEGUE_FUNCIONAMIENTO/
 
 ├── .agents/
 │   └── skills/
@@ -205,7 +207,7 @@ cd ECHOSENA
 1. Iniciar el servidor MySQL.
 2. Crear la base de datos que se utilizará en el entorno local.
 3. Ejecutar el script `database/schema.sql`.
-4. Revisar `database/seed.sql`; actualmente está vacío, por lo que no proporciona datos iniciales.
+4. Opcionalmente ejecutar `database/seed.sql` para cargar el conjunto pequeño de datos ficticios de demostración descrito abajo.
 
 Ejemplo de creación:
 
@@ -260,11 +262,11 @@ El resultado debe indicar el dialecto MySQL y ocultar la contraseña. Esta compr
 
 El archivo estándar `backend/requirements.txt` está en UTF-8 y puede instalarse con `pip install -r requirements.txt`. Se conserva `backend/requeriments.txt` como archivo legado de la entrega fuente; estaba guardado en UTF-16LE y no debe usarse para una instalación nueva.
 
-Para una base existente, primero respalde la base de datos y aplique manualmente, en orden, `database/migrations/20261122_01_noticias_reportes.sql` y `database/migrations/20261122_02_medios_noticia.sql` usando un cliente MySQL. La segunda migración añade `medios_noticia`; no se ejecuta automáticamente. Revise los scripts y pruebe sobre una copia desechable antes de aplicarlos a datos que quiera conservar. Para una base nueva, utilice `database/schema.sql`.
+Para una base existente, primero haga y compruebe un respaldo. Aplique manualmente y en orden `database/migrations/20261122_01_noticias_reportes.sql` y `database/migrations/20261122_02_medios_noticia.sql` con un cliente MySQL. Son scripts manuales, no se ejecutan automáticamente; la migración 01 no es idempotente y debe aplicarse una sola vez. Revise sus precondiciones y pruebe en una copia desechable. No aplique el esquema completo encima de tablas existentes. Para una base nueva, use `database/schema.sql` y, solo si necesita los registros de demostración, `database/seed.sql`.
 
 Los archivos multimedia se guardan por defecto bajo `backend/media/noticias`, fuera de la carpeta estática del frontend. `ECHOSENA_MEDIA_DIR` puede cambiar el directorio. La carpeta de runtime está excluida del repositorio y del ZIP; configure permisos de escritura solo para el proceso de API y respalde por separado datos/archivos si corresponde.
 
-`database/seed.sql` está vacío en este paquete: en una base nueva se deben cargar categorías aprobadas por el equipo/instructor antes de usar el formulario. La UI exige una categoría existente y queda deshabilitada si el catálogo no tiene registros; v5 no inventa nombres ni reglas de categoría.
+`database/seed.sql` contiene datos sintéticos marcados `[DEMO]`/`[FICTICIA]`: dos usuarios con correo reservado `.invalid`, dos categorías de demostración, noticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte. Los hashes de contraseña se generaron a partir de secretos aleatorios descartados: no hay credenciales de demo y no se crea una cuenta Administrador. El seed no crea filas multimedia porque no incluye archivos binarios. Las categorías no están aprobadas como catálogo del producto; retire o reemplace estos registros por categorías acordadas antes de usar la aplicación con contenido real. El script evita duplicar sus propios registros al ejecutarse de nuevo, pero no sustituye la revisión de datos de una base existente.
 
 Una vez resuelta la configuración y las dependencias, desde `backend/` se puede iniciar la API con:
 
@@ -332,13 +334,13 @@ La última ejecución registrada para v5 terminó con **17 pruebas aprobadas** (
 
 Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. La v5 añade carga de imagen/video, categoría obligatoria, portada única, selección de portada, flujo Usuario/Administrador y almacenamiento local. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
 
-- Validar la migración para bases existentes y la persistencia de medios en el entorno de destino. En una actualización posterior se aplicó `schema.sql` a MySQL 8.0.46 local de sandbox y se comprobaron lecturas básicas vía API; esto no valida migración de una base existente ni persistencia de uploads.
+- Validar las migraciones y la persistencia de medios en una copia real, desechable y autorizada de una base preexistente y en el entorno de destino. En esta actualización se aplicaron ambas migraciones en MySQL sobre una fixture sintética pre-migración; esa prueba no equivale a validar una base real. El smoke sobre base nueva tampoco acredita migración real ni persistencia de uploads.
 - Completar pruebas de CRUD de reportes, categorías, verificaciones y evidencias; la suite actual no cubre todos los flujos.
 - Hacer una prueba E2E de navegador con imágenes/videos completos y prueba de rechazo/visibilidad; las pruebas actuales usan SQLite y archivos binarios pequeños/de prueba.
-- Aplicar `20261122_02_medios_noticia.sql` sobre una copia desechable de una base existente y comprobar persistencia de medios; esa migración no se ejecutó durante el smoke test de instalación nueva.
+- Probar `20261122_02_medios_noticia.sql` en una copia real y desechable de una base preexistente y comprobar persistencia de medios. La migración sí se ejecutó en la fixture sintética; no se probó en una copia real ni con archivos cargados, por lo que la durabilidad continúa pendiente.
 - Configurar almacenamiento durable, cuota, backup/restore, retención y costo de producción; el filesystem local/efímero puede perder archivos al reiniciar.
 - Completar el procedimiento controlado y documentado para aprovisionar la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
-- Completar los datos iniciales cuando sean necesarios.
+- Completar el catálogo y los datos de producto solo cuando estén aprobados; el seed incluido es exclusivamente demostrativo.
 - Documentar los procedimientos de instalación, respaldo, restauración y despliegue.
 
 No se debe interpretar la documentación, los nombres de módulos o la estructura de carpetas como prueba de que una funcionalidad está terminada.
@@ -355,20 +357,29 @@ Antes de alterar requisitos, esquema o comportamiento, siguen pendientes las dec
 
 Los cambios de seguridad y rutas de esta versión se hicieron en una copia aislada del ZIP vigente. El ZIP fuente original no fue modificado. Se añadieron autenticación JWT, hash bcrypt, autorregistro con rol Usuario forzado, perfil propio, autorización administrativa para CRUD de usuarios/categorías/reportes/verificaciones/evidencias, y controles de propiedad para noticias, comentarios e imágenes. Las noticias públicas se filtran a estado `PUBLICADO`; la moderación registra motivo de rechazo. Los comentarios tienen router independiente y el `usuario_id` se toma del token, no del cuerpo enviado por el cliente.
 
-Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluyen `database/migrations/20261122_01_noticias_reportes.sql` y la migración v5 `database/migrations/20261122_02_medios_noticia.sql`; ambas son manuales, no se ejecutaron aquí y requieren respaldo/revisión antes de aplicarse. Para una base nueva, usar `database/schema.sql`.
+Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluyen `database/migrations/20261122_01_noticias_reportes.sql` y la migración v5 `database/migrations/20261122_02_medios_noticia.sql`; son manuales y requieren respaldo/revisión. No se ejecutaron en la validación v5; la actualización de base de datos documentada abajo las aplicó después, en orden, sobre una fixture sintética desechable, no sobre una base existente del equipo. Para una base nueva, usar `database/schema.sql`.
 
-**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. Luego se ejecutó un smoke test local en MySQL 8.0.46: `schema.sql` creó nueve tablas y lecturas de categorías/noticias respondieron 200 a través del proxy de Vite→FastAPI→MySQL (listas vacías, base sin datos). **Pendiente:** migración de base existente, flujos interactivos/E2E, prueba de archivos reales, despliegue externo, persistencia tras reinicio, backup/restore y CRUD de todos los módulos.
+**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. El smoke de v5 consultó una base MySQL 8.0.46 recién creada y vacía mediante el proxy Vite→FastAPI→MySQL. En ese momento seguían pendientes migraciones sobre una base previa, flujos interactivos/E2E, prueba de archivos reales, despliegue externo, persistencia tras reinicio, backup/restore y CRUD de todos los módulos; esta sección registra la comprobación posterior y acotada de la ruta de migración.
 
 Para iniciar backend, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
+
+### Verificación interna de base de datos, migraciones y seeds — 22 de noviembre de 2026
+
+En el sandbox aislado, MySQL 8.0.46 aplicó `database/schema.sql` y creó nueve tablas con `utf8mb4`/`utf8mb4_unicode_ci`. El seed produjo dos usuarios ficticios, dos categorías `[DEMO]`, tres noticias ficticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte; su segunda ejecución mantuvo los mismos conteos. En una base de prueba separada se simuló un esquema previo, se insertaron filas sintéticas y se ejecutaron ambas migraciones originales en orden: los registros existentes permanecieron, `motivo_rechazo` quedó creado, el default de reportes quedó `Pendiente` y se verificaron tabla, índice y FK de medios.
+
+FastAPI y Vite se iniciaron en `127.0.0.1` con un usuario MySQL de solo lectura. La página del frontend y `/docs` respondieron HTTP 200; por el proxy, categorías devolvió dos registros demo y noticias devolvió una sola publicación pública (pendientes y rechazadas no se expusieron al visitante anónimo). La suite backend aprobó **17 pruebas** con una advertencia de deprecación Starlette/httpx; `compileall` y `npm run build` aprobaron, con 30 módulos transformados por Vite 7.3.6.
+
+**Límites y pendientes:** el esquema previo fue una fixture sintética, no una copia de la base del equipo; no se accedió a producción ni a servicios compartidos. No se hizo recorrido interactivo E2E, carga de archivos ni despliegue externo. La auditoría de npm reportó dos vulnerabilidades altas en `vite` y `source-map-js`; no se actualizaron paquetes ni se ejecutó `npm audit fix`.
 
 ## 13. Documentación complementaria
 
 - `01_ANÁLISIS_INICIAL/`: PDFs recibidos y exportaciones etiquetadas desde las fuentes originales.
 - `02_MODELOS/`: PDFs recibidos y exportaciones etiquetadas de los modelos/diccionario.
 - `FUENTES_ORIGINALES/`: DOCX/XLSX/JPEG/PNG editables y de referencia preservados; esta carpeta no sustituye las referencias PDF recibidas.
-- `03_DOCUMENTACION/`: espacio organizado para documentación técnica por componente.
+- `03_DOCUMENTACION_DESARROLLO/`: documentación técnica por componente; consulte [`database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md`](03_DOCUMENTACION_DESARROLLO/database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md) para el esquema, las migraciones y el seed ficticio.
 - `04_MACKUPS/`: espacio destinado a maquetas y recursos de diseño.
 - `05_PLAN_CIERRE_T4/`: plan hasta el 26 de noviembre, presupuesto propuesto de COP 100.000, matriz de los 12 criterios, decisiones de dominio diferidas y documentación v5 de carga multimedia, interfaces y costo.
+- `06_DOCUMENTACION_DESPLIEGUE_FUNCIONAMIENTO/`: bitácoras cronológicas de cambios importantes y de las verificaciones internas realizadas.
 - `.agents/skills/`: habilidades especializadas para apoyar tareas de desarrollo con agentes compatibles.
 
 ## 13.1. Plan de cierre T4 y checklist ADSO

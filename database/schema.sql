@@ -1,5 +1,7 @@
 # Crear la base de datos
-CREATE DATABASE IF NOT EXISTS echosena_db;
+CREATE DATABASE IF NOT EXISTS echosena_db
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 
 # Seleccionar la base de datos
 USE echosena_db;
@@ -84,6 +86,7 @@ CREATE TABLE medios_noticia (
     tamano INT NOT NULL,
     fecha_subida TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    INDEX ix_medios_noticia_noticia_id (noticia_id),
     CONSTRAINT fk_medios_noticia_noticia
         FOREIGN KEY (noticia_id)
         REFERENCES noticias(id)

@@ -1,4 +1,4 @@
-# EchoSena — informe de validación y cambios v3–v5
+# EchoSena — informe de validación y cambios v3–v6
 
 **Fecha:** 22 de noviembre de 2026  
 **Proyecto base:** `ECHOSENA-main-corregido-v2.zip`  
@@ -83,3 +83,31 @@ Se generó `ECHOSENA-main-v5-multimedia.zip` como archivo nuevo, sin sobrescribi
 Para comprobar la cadena local se instaló MySQL 8.0.46 en el sandbox aislado, se creó `echosena_db` y se aplicó `database/schema.sql` a la base nueva. Se verificaron nueve tablas y una conexión desde SQLAlchemy/PyMySQL. Se iniciaron FastAPI en `127.0.0.1:8000` y Vite en `127.0.0.1:5173`; la página frontend respondió HTTP 200, `/` de FastAPI y `/docs` respondieron HTTP 200, y las consultas `GET /api/categorias/` y `GET /api/noticias/` hechas a través del proxy de Vite también respondieron HTTP 200 con `[]`. Esto confirma el flujo de lecturas frontend/proxy→API→MySQL para una base recién instalada y vacía.
 
 Esta verificación no es E2E interactiva de navegador: no se registró ni autenticó un usuario, no se creó/publicó una noticia, no se cargaron archivos y no se aplicó una migración sobre datos preexistentes. La base y credenciales son solo del sandbox; no se incluyeron en el ZIP ni son las credenciales de la base del equipo. El catálogo vacío explica que la UI no permita proponer noticias hasta insertar categorías aprobadas. El sandbox local no equivale a despliegue ni almacenamiento persistente de producción.
+
+
+## Actualización de base de datos, migraciones y seeds ficticios — 22 de noviembre de 2026
+
+**Fuente de esta actualización:** `/home/ubuntu/upload/ECHOSENA-main.zip`, SHA-256 `36587b39ea8e5dedfadc19ffadc6d0fa781aada7fe498146be86929b14386e46`. Trabajo ejecutado en una copia aislada; no se modificó la fuente adjunta.
+
+| Comprobación | Resultado real | Alcance |
+|---|---|---|
+| MySQL / esquema nuevo | **Aprobado** en MySQL 8.0.46. `schema.sql` creó 9 tablas; la base quedó con `utf8mb4` y `utf8mb4_unicode_ci`; se verificaron el índice nombrado y la FK de `medios_noticia`. | Base recién creada y desechable dentro del sandbox. |
+| Seed ficticio | **Aprobado**. Dos usuarios, dos categorías `[DEMO]`, tres noticias `[FICTICIA]`, un comentario y un reporte. La segunda ejecución mantuvo exactamente los conteos; no se agregaron metadatos multimedia sin archivos físicos. | Solo datos sintéticos; correos `.invalid`; hashes bcrypt de secretos aleatorios descartados; sin credenciales ni Administrador. Categorías no aprobadas para producción. |
+| Migraciones 01 y 02 | **Aprobadas en MySQL real**, aplicadas en orden a una fixture sintética con una fila preexistente por usuario, categoría, noticia y reporte. Después se comprobaron datos conservados, columna `motivo_rechazo`, default `Pendiente`, tabla `medios_noticia`, índice y FK. | Para simular la versión previa, en esa base desechable se quitaron el campo y la tabla objetivo y se fijó un default previo distinto. No era una copia de una base del equipo; los archivos de migración del proyecto quedaron intactos. |
+| Conexión SQLAlchemy/PyMySQL y API | **Aprobado** para lecturas con usuario MySQL local de solo lectura. | Conexión TCP a `127.0.0.1:3306`; no se guardaron credenciales en el proyecto. |
+| Vite → FastAPI → MySQL | **Aprobado** para la ruta de lectura pública: frontend `/` HTTP 200, FastAPI `/docs` HTTP 200, categorías vía proxy HTTP 200 con dos registros y noticias vía proxy HTTP 200 con una noticia `PUBLICADO`. `PENDIENTE` y `RECHAZADO` no aparecieron para el visitante anónimo. | Smoke test HTTP de integración; no equivale a un recorrido E2E interactivo en navegador. |
+| Pytest | **17 aprobadas, 1 advertencia** deprecada de Starlette/httpx. | Pruebas existentes de backend, ejecutadas desde una copia temporal con SQLite donde correspondía. |
+| `python -m compileall -q app tests` | **Aprobado**. | Sintaxis/compilación backend. |
+| `npm run build` | **Aprobado** con Vite 7.3.6; 30 módulos transformados. | Build ejecutado en una copia temporal con las dependencias fijadas por el lockfile. |
+| `npm audit` | **2 vulnerabilidades altas**: `vite` (directa) y `source-map-js` (transitiva); hay solución disponible según el audit. | No se ejecutó `npm audit fix` ni se modificaron dependencias, fuera del alcance autorizado. Requiere decisión/actualización posterior. |
+
+Durante la primera ejecución del seed se omitió el nombre de la base en el comando y MySQL respondió `ERROR 1046 (3D000): No database selected`; esa invocación no insertó datos. Se repitió indicando `echosena_db` y las cargas posteriores aprobaron, incluida la comprobación de idempotencia.
+
+No se alteraron bases compartidas ni producción, no se desplegó externamente, no se usó navegador para una prueba interactiva, no se autenticaron usuarios, no se cargaron archivos reales y no se verificó persistencia durable/backup/restore. La lista de categorías es demostrativa y debe reemplazarse por valores aprobados antes de uso real. La alerta de npm permanece pendiente de autorización para actualizar dependencias.
+
+
+## Control de empaquetado preliminar — 22 de noviembre de 2026
+
+El primer ZIP candidato de esta actualización incluyó 135 archivos bajo una única raíz `ECHOSENA-main`. `unzip -t` terminó sin errores; se extrajo a un directorio limpio y los SHA-256 de los **135/135** archivos coincidieron con la copia de trabajo usada para generar ese candidato. Se confirmó la presencia de esquema, seed, guía y bitácora; se excluyeron `.env`, dependencias (`node_modules`/entornos virtuales), `dist`, cachés, bytecode y medios de runtime; se conservaron los `.env.example` seguros. Ese candidato se descartó como preliminar.
+
+El ZIP final se generó después de cerrar esta documentación y pasó de nuevo los controles: 135 archivos, una raíz `ECHOSENA-main`, `unzip -t` sin errores y extracción limpia con coincidencia SHA-256 de **135/135** archivos respecto de la copia de trabajo empaquetada. No contiene `.env`, dependencias, builds, cachés, bytecode ni medios runtime. Su checksum se proporciona en el sidecar `.sha256` junto al archivo de entrega.
