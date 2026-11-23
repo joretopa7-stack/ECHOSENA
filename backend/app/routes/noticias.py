@@ -80,7 +80,9 @@ def eliminar_noticia(
     db: Session = Depends(get_db),
     _admin=Depends(require_admin),
 ):
-    resultado = noticia.eliminar_noticia(db, id)
-    if resultado is None:
+    registro = noticia.obtener_noticia(db, id, _admin)
+    if registro is None:
         raise HTTPException(status_code=404, detail="Noticia no encontrada")
-    return resultado
+    respuesta = NoticiaResponse.model_validate(registro)
+    noticia.eliminar_noticia(db, id)
+    return respuesta
