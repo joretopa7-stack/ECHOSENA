@@ -4,9 +4,10 @@ El frontend React/Vite está en esta carpeta y consume la API FastAPI ubicada en
 
 ## Funciones de la interfaz
 
-- Visitante: consulta noticias `PUBLICADO`, búsqueda, filtro por categoría y lectura de imágenes/video públicos.
+- Visitante: consulta noticias `PUBLICADO`, búsqueda, filtro por categoría, lectura de imágenes/video públicos y participación en el detalle.
 - Usuario con sesión: registro público como Usuario, login/logout, envío de noticia con categoría existente obligatoria, previsualización de archivos, selección de portada, estado individual de cargas y reintento de adjuntos fallidos; consulta “Mis aportes”.
-- Administrador previamente aprovisionado: cola de noticias pendientes, revisión de medios privados, cambio de portada, publicación o rechazo con motivo obligatorio.
+- Usuario autenticado: puede publicar comentarios y enviar reportes mediante los endpoints protegidos existentes.
+- Administrador previamente aprovisionado: cola de noticias pendientes, revisión de medios privados, cambio de portada, publicación o rechazo con motivo obligatorio y resumen de verificaciones/evidencias disponibles.
 
 El registro público no crea Administradores. La UI no expone gestión completa de categorías ni edición/eliminación de archivos después de enviados.
 
@@ -21,6 +22,9 @@ Además de `GET /api/noticias/`, `GET /api/noticias/{id}` y `GET /api/categorias
 - `GET /api/medios-noticia/noticia/{id}` y `GET /api/medios-noticia/{id}/archivo` para listar/leer adjuntos autorizados.
 - `PATCH /api/medios-noticia/{id}/portada` para elegir una imagen ya adjunta.
 - `PATCH /api/noticias/{id}/estado` para publicar o rechazar con motivo.
+- `GET /api/comentarios/noticia/{id}` y `POST /api/comentarios/` para comentarios de noticias publicadas.
+- `POST /api/reportes/` para reportar una noticia desde una sesión autenticada.
+- `GET /api/verificaciones/` y `GET /api/evidencias/` para el resumen administrativo protegido.
 
 El router legado `imagenes_noticia` se conserva por compatibilidad; no realiza la carga real nueva.
 
@@ -31,8 +35,10 @@ El router legado `imagenes_noticia` se conserva por compatibilidad; no realiza l
 3. Desde esta carpeta (`frontend/`), ejecute `npm install` y luego `npm run dev`. Vite reenvía `/api` a `http://127.0.0.1:8000`; `VITE_API_URL` puede definirse en `.env` si cambia la URL.
 4. Abra la dirección que indique Vite, normalmente `http://localhost:5173`; Swagger suele estar en `http://127.0.0.1:8000/docs`.
 
+El logotipo oficial se conserva en `public/echosena-logo.jpg`. El archivo `public/manus-routes.json` declara las rutas de navegación del cliente para herramientas de preview; los enlaces con `#` son secciones de la página única y no endpoints del backend.
+
 Los formatos/tamaños admitidos son JPEG/JPG, PNG o WebP (hasta 5 imágenes de 5 MiB cada una), y MP4 o WebM (un video de hasta 50 MiB). El almacenamiento local usa `ECHOSENA_MEDIA_DIR` o el directorio predeterminado `backend/media/noticias`; debe excluirse del código/ZIP y no se considera almacenamiento durable para producción.
 
 ## Evidencia y límites
 
-En v5, `npm run build` aprobó con Vite 7.3.6 y el backend reportó 17 pruebas con SQLite aprobadas. Además, frontend, proxy Vite, FastAPI y MySQL 8.0.46 local se conectaron en un smoke test: las consultas de noticias y categorías respondieron HTTP 200 (listas vacías) desde la ruta proxificada. No se ha realizado prueba E2E interactiva de navegador, flujo autenticado, migración sobre una base existente, despliegue público ni comprobación de persistencia multimedia en producción.
+La base v5 registró `npm run build` aprobado con Vite 7.3.6 y 17 pruebas backend con SQLite aprobadas. En esta actualización se amplió el cliente con comentarios, reportes y resumen administrativo; la compilación de esta copia debe considerarse la evidencia específica de esta entrega. No se ha realizado prueba E2E interactiva de navegador, flujo autenticado con cuentas reales del equipo, migración sobre una base existente, despliegue público ni comprobación de persistencia multimedia en producción.

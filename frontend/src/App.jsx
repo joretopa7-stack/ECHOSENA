@@ -3,15 +3,20 @@ import {
   borrarSesion,
   cambiarEstadoNoticia,
   cambiarPortada,
+  crearComentario,
+  crearReporte,
   crearNoticia,
   guardarSesion,
   iniciarSesion,
   leerSesion,
   obtenerArchivoMedio,
   obtenerCategorias,
+  obtenerComentariosPorNoticia,
+  obtenerEvidencias,
   obtenerMediosPorNoticia,
   obtenerNoticia,
   obtenerNoticias,
+  obtenerVerificaciones,
   registrarUsuario,
   subirMedio,
 } from './services/api'
@@ -221,6 +226,62 @@ function NewsCard({ noticia, onOpen, showAuthor = false }) {
   </article>
 }
 
+function NewsDiscussion({ noticia, user }) {
+  const [comentarios, setComentarios] = useState([])
+  const [contenido, setContenido] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    obtenerComentariosPorNoticia(noticia.id)
+      .then((data) => { if (active) setComentarios(Array.isArray(data) ? data : []) })
+      .catch((err) => { if (active) setError(`No se pudieron cargar los comentarios: ${err.message}`) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [noticia.id])
+
+  async function submitComment(event) {
+    event.preventDefault()
+    if (!contenido.trim()) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const created = await crearComentario(noticia.id, contenido.trim())
+      setComentarios((current) => [...current, created])
+      setContenido(''); setMessage('Comentario publicado correctamente.')
+    } catch (err) { setError(`No se pudo publicar el comentario: ${err.message}`) }
+    finally { setBusy(false) }
+  }
+
+  async function submitReport(event) {
+    event.preventDefault()
+    if (!motivo.trim()) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      await crearReporte(noticia.id, motivo.trim())
+      setMotivo(''); setReportOpen(false); setMessage('Reporte enviado para revisión.')
+    } catch (err) { setError(`No se pudo enviar el reporte: ${err.message}`) }
+    finally { setBusy(false) }
+  }
+
+  return <section className="discussion" aria-labelledby="discussion-title">
+    <div className="discussion__heading"><div><span className="eyebrow">Participación</span><h3 id="discussion-title">Comentarios y reportes</h3></div>{user && <button type="button" className="text-button" onClick={() => setReportOpen((value) => !value)}>{reportOpen ? 'Cancelar reporte' : 'Reportar noticia'}</button>}</div>
+    {loading && <p className="form-hint" role="status">Cargando comentarios…</p>}
+    {error && <p className="inline-error" role="alert">{error}</p>}
+    {message && <p className="notice-box" role="status">{message}</p>}
+    {!loading && comentarios.length === 0 && <p className="media-state">Todavía no hay comentarios. Sé la primera persona en participar.</p>}
+    {comentarios.length > 0 && <div className="comment-list">{comentarios.map((comentario) => <article className="comment" key={comentario.id}><p>{comentario.contenido}</p><small>Comentario #{comentario.id} · {formatearFecha(comentario.fecha_creacion)}</small></article>)}</div>}
+    {user && <form className="inline-form" onSubmit={submitComment}><label className="sr-only" htmlFor="new-comment">Escribe un comentario</label><textarea id="new-comment" rows="3" value={contenido} onChange={(event) => setContenido(event.target.value)} placeholder="Aporta contexto o una pregunta respetuosa…" required /><button className="button button--primary" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Comentar'}</button></form>}
+    {reportOpen && <form className="report-form" onSubmit={submitReport}><label>Motivo del reporte<textarea rows="3" value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder="¿Qué debería revisar el equipo?" required /></label><button className="button button--outline button--danger" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Enviar reporte'}</button></form>}
+  </section>
+}
+
 function AuthDialog({ mode, onModeChange, onClose, onAuthenticated }) {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
@@ -424,6 +485,7 @@ function App() {
   const [reviewBusy, setReviewBusy] = useState(false)
   const [reviewError, setReviewError] = useState('')
   const [reviewMessage, setReviewMessage] = useState('')
+  const [adminInsights, setAdminInsights] = useState({ verificaciones: 0, evidencias: 0, error: '' })
 
   useEffect(() => {
     let active = true
@@ -450,6 +512,16 @@ function App() {
       .catch((err) => { if (active) setCategoryError(`No se pudieron cargar las categorías: ${err.message}`) })
     return () => { active = false }
   }, [])
+  useEffect(() => {
+    if (!admin) return undefined
+    let active = true
+    Promise.all([obtenerVerificaciones(), obtenerEvidencias()])
+      .then(([verificaciones, evidencias]) => {
+        if (active) setAdminInsights({ verificaciones: Array.isArray(verificaciones) ? verificaciones.length : 0, evidencias: Array.isArray(evidencias) ? evidencias.length : 0, error: '' })
+      })
+      .catch((err) => { if (active) setAdminInsights((current) => ({ ...current, error: `No se pudo cargar el resumen de verificación: ${err.message}` })) })
+    return () => { active = false }
+  }, [admin, refreshKey])
 
   const publicNews = useMemo(() => {
     const term = busqueda.trim().toLocaleLowerCase('es')
@@ -577,7 +649,7 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <a className="brand" href="#inicio" aria-label="EchoSena inicio">
-        <span className="brand__mark">E</span><span><strong>EchoSena</strong><small>Información con contexto</small></span>
+        <img className="brand__logo" src="/echosena-logo.jpg" alt="Logo oficial de EchoSena" /><span><strong>EchoSena</strong><small>Información con contexto</small></span>
       </a>
       <nav className="nav" aria-label="Navegación principal">
         <a className="nav__link nav__link--active" href="#noticias">Noticias</a>
@@ -636,6 +708,8 @@ function App() {
 
       {admin && <section className="section section--soft admin-section" id="revision">
         <div className="section-heading"><div><span className="eyebrow">Administración editorial</span><h2>Cola de revisión</h2><p className="section-intro">Revisa el contenido y los medios antes de publicar o rechazar.</p></div><span className="queue-count">{pendingNews.length} pendientes</span></div>
+        <div className="admin-summary" aria-label="Resumen de verificación"><div><strong>{pendingNews.length}</strong><span>Noticias pendientes</span></div><div><strong>{adminInsights.verificaciones}</strong><span>Verificaciones registradas</span></div><div><strong>{adminInsights.evidencias}</strong><span>Evidencias registradas</span></div></div>
+        {adminInsights.error && <p className="inline-error" role="alert">{adminInsights.error}</p>}
         {pendingNews.length === 0 ? <div className="notice-box">No hay noticias pendientes de revisión.</div> : <div className="news-grid">{pendingNews.map((news) => <NewsCard key={news.id} noticia={news} onOpen={openNews} showAuthor />)}</div>}
       </section>}
 
@@ -660,6 +734,7 @@ function App() {
         {selected.motivoRechazo && <div className="notice-box notice-box--error"><strong>Motivo del rechazo:</strong> {selected.motivoRechazo}</div>}
         <small className="detail-byline">Autor: {selected.autor} · {formatearFecha(selected.fecha)}</small>
         <MediaGallery key={`${selected.id}-${mediaRefresh}`} noticia={selected} user={user} refreshToken={mediaRefresh} onCoverChanged={() => { setMediaRefresh((value) => value + 1); refreshNews() }} />
+        {esPublicado(selected) && <NewsDiscussion noticia={selected} user={user} />}
         {admin && String(selected.estado).toUpperCase() === 'PENDIENTE' && <div className="review-actions">
           <h3>Decisión editorial</h3>
           {reviewError && <p className="inline-error" role="alert">{reviewError}</p>}

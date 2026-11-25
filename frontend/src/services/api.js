@@ -134,3 +134,29 @@ export function cambiarPortada(medioId) {
     body: JSON.stringify({}),
   })
 }
+
+export function obtenerComentariosPorNoticia(noticiaId) {
+  return request(`/comentarios/noticia/${encodeURIComponent(noticiaId)}`)
+}
+
+export function crearComentario(noticiaId, contenido) {
+  return request('/comentarios/', {
+    method: 'POST',
+    body: JSON.stringify({ noticia_id: noticiaId, contenido }),
+  })
+}
+
+export function crearReporte(noticiaId, motivo) {
+  return request('/reportes/', {
+    method: 'POST',
+    body: JSON.stringify({ noticia_id: noticiaId, motivo }),
+  })
+}
+
+export function obtenerVerificaciones() {
+  return request('/verificaciones/')
+}
+
+export function obtenerEvidencias() {
+  return request('/evidencias/')
+}

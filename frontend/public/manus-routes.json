@@ -1,0 +1,10 @@
+{
+  "routes": [
+    { "path": "/", "title": "Inicio" },
+    { "path": "/#noticias", "title": "Noticias" },
+    { "path": "/#mis-aportes", "title": "Mis aportes" },
+    { "path": "/#nuevo-aporte", "title": "Enviar noticia" },
+    { "path": "/#revision", "title": "Cola de revisión" },
+    { "path": "/#verificacion", "title": "Criterios" }
+  ]
+}
