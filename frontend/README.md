@@ -1,16 +1,16 @@
-# EchoSena — Frontend React v5
+# EchoSena — Interfaz React v6 (entrega interna)
 
-El frontend React/Vite está en esta carpeta y consume la API FastAPI ubicada en `../backend`. El README raíz contiene la instalación general, configuración de MySQL y estructura del repositorio. La documentación de roles, medios, portada, costo y límites está en `../05_PLAN_CIERRE_T4/IMPLEMENTACION_MULTIMEDIA_Y_FUNCIONAMIENTO_INTERFACES.md`.
+La interfaz React/Vite está en esta carpeta y consume la API FastAPI ubicada en `../backend`. El README raíz contiene la instalación general, configuración de MySQL y estructura del repositorio. La documentación de roles, medios, portada, costo y límites está en `../05_PLAN_CIERRE_T4/IMPLEMENTACION_MULTIMEDIA_Y_FUNCIONAMIENTO_INTERFACES.md`.
 
 ## Funciones de la interfaz
 
 - Visitante: consulta noticias `PUBLICADO`, búsqueda, filtro por categoría y lectura de imágenes/video públicos.
-- Usuario con sesión: registro público como Usuario, login/logout, envío de noticia con categoría existente obligatoria, previsualización de archivos, selección de portada, estado individual de cargas y reintento de adjuntos fallidos; consulta “Mis aportes”.
-- Administrador previamente aprovisionado: cola de noticias pendientes, revisión de medios privados, cambio de portada, publicación o rechazo con motivo obligatorio.
+- Usuario con sesión: registro público como Usuario, inicio de sesión/logout, envío de noticia con categoría existente obligatoria, previsualización de archivos, selección de portada, estado individual de cargas y reintento de adjuntos fallidos; consulta “Mis aportes”.
+- Administrador previamente aprovisionado: cola de noticias pendientes, publicación o rechazo con motivo obligatorio y Centro de gestión con navegación por Resumen, Categorías, Reportes, Verificaciones, Usuarios y Evidencias.
 
 El registro público no crea Administradores. La UI no expone gestión completa de categorías ni edición/eliminación de archivos después de enviados.
 
-`database/seed.sql` está vacío. En una base nueva, una persona con autorización debe cargar las categorías acordadas por el equipo/instructor antes de usar el formulario; la UI exige una categoría ya existente y no propone valores de negocio automáticamente.
+`database/seed.sql` contiene datos ficticios de demostración. En el entorno validado se cargaron 5 categorías, 5 reportes, 6 verificaciones, 6 evidencias y usuarios/noticias demo; sustituya estos datos por información aprobada antes de producción.
 
 ## API consumida
 
@@ -35,4 +35,9 @@ Los formatos/tamaños admitidos son JPEG/JPG, PNG o WebP (hasta 5 imágenes de 5
 
 ## Evidencia y límites
 
-En v5, `npm run build` aprobó con Vite 7.3.6 y el backend reportó 17 pruebas con SQLite aprobadas. Además, frontend, proxy Vite, FastAPI y MySQL 8.0.46 local se conectaron en un smoke test: las consultas de noticias y categorías respondieron HTTP 200 (listas vacías) desde la ruta proxificada. No se ha realizado prueba E2E interactiva de navegador, flujo autenticado, migración sobre una base existente, despliegue público ni comprobación de persistencia multimedia en producción.
+La evidencia histórica v5 registró `npm run build` y 17 pruebas. La validación vigente de esta entrega registra `npm run build` aprobado con Vite 7.3.6, 28 pruebas servidor con SQLite aprobadas y prueba E2E rápida HTTP aprobado contra una instancia levantada. También se realizó un recorrido interactivo autenticado en navegador con Usuario y Administrador: registro, inicio de sesión, creación de noticia, revisión editorial, catálogo público y Centro de gestión. La persistencia multimedia durable y el despliegue público quedan fuera de esta entrega interna.
+
+
+## Estado final de la interfaz
+
+El Centro de gestión administrativo está organizado con navegación interna por **Resumen, Categorías, Reportes, Verificaciones, Usuarios y Evidencias**. El Resumen muestra conteos y accesos rápidos; al seleccionar un módulo solo se presenta su formulario/listado y sus acciones. Esta estructura se comprobó visualmente en el navegador durante la sustentación interna.

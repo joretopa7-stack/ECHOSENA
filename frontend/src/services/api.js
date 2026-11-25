@@ -49,23 +49,31 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    const detail = data?.detail || data?.message
-    const message = typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : `Error HTTP ${response.status}`
-    throw new Error(message)
+    throw new Error(mensajeError(response.status, data))
   }
   return data
 }
 
 async function crearError(response) {
-  let message = `Error HTTP ${response.status}`
-  try {
-    const data = await response.clone().json()
-    const detail = data?.detail || data?.message
-    if (detail) message = typeof detail === 'string' ? detail : JSON.stringify(detail)
-  } catch {
-    // La API puede responder texto o un cuerpo vacío.
+  let data = null
+  try { data = await response.clone().json() } catch { /* respuesta no JSON */ }
+  return new Error(mensajeError(response.status, data))
+}
+
+function mensajeError(status, data) {
+  const detail = data?.detail || data?.message
+  if (typeof detail === 'string' && detail.length < 240) return detail
+  const messages = {
+    400: 'La solicitud no es válida. Revisa los datos.',
+    401: 'Necesitas iniciar sesión para continuar.',
+    403: 'No tienes permisos para realizar esta acción.',
+    404: 'No encontramos la información solicitada.',
+    409: 'La información ya existe o entra en conflicto.',
+    413: 'El archivo supera el tamaño permitido.',
+    422: 'Revisa los datos enviados y completa los campos solicitados.',
+    500: 'Ocurrió un problema inesperado. Intenta nuevamente más tarde.',
   }
-  return new Error(message)
+  return messages[status] || 'No se pudo completar la solicitud. Intenta nuevamente.'
 }
 
 export function iniciarSesion(correo, password) {
@@ -134,3 +142,23 @@ export function cambiarPortada(medioId) {
     body: JSON.stringify({}),
   })
 }
+
+
+export function obtenerUsuarios() { return request('/usuarios/') }
+export function obtenerReportes() { return request('/reportes/') }
+export function obtenerVerificaciones() { return request('/verificaciones/') }
+export function obtenerEvidencias() { return request('/evidencias/') }
+
+export function actualizarUsuario(id, datos) { return request(`/usuarios/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(datos) }) }
+export function eliminarUsuario(id) { return request(`/usuarios/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+export function crearCategoria(datos) { return request('/categorias/', { method: 'POST', body: JSON.stringify(datos) }) }
+export function actualizarCategoria(id, datos) { return request(`/categorias/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(datos) }) }
+export function eliminarCategoria(id) { return request(`/categorias/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+export function actualizarReporte(id, datos) { return request(`/reportes/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(datos) }) }
+export function eliminarReporte(id) { return request(`/reportes/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+export function crearVerificacion(datos) { return request('/verificaciones/', { method: 'POST', body: JSON.stringify(datos) }) }
+export function actualizarVerificacion(id, datos) { return request(`/verificaciones/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(datos) }) }
+export function eliminarVerificacion(id) { return request(`/verificaciones/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+export function crearEvidencia(datos) { return request('/evidencias/', { method: 'POST', body: JSON.stringify(datos) }) }
+export function actualizarEvidencia(id, datos) { return request(`/evidencias/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(datos) }) }
+export function eliminarEvidencia(id) { return request(`/evidencias/${encodeURIComponent(id)}`, { method: 'DELETE' }) }

@@ -1,3 +1,5 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -25,9 +27,11 @@ def build_database_url(config: Settings) -> URL:
                 "DATABASE_URL no tiene un formato válido; revise el valor sin imprimir credenciales."
             ) from None
 
+        if url.drivername == "sqlite" and os.getenv("ECHOSENA_SQLITE_DEMO") == "1":
+            return url
         if url.drivername != "mysql+pymysql":
             raise ValueError(
-                "DATABASE_URL debe usar el controlador mysql+pymysql."
+                "DATABASE_URL debe usar el controlador mysql+pymysql. SQLite solo está disponible para la demo interna."
             )
         return url
 

@@ -24,7 +24,7 @@ No se modificaron código, esquema ni migración para esta entrega. Se compararo
 
 | Verificación en staging v3 | Resultado | Alcance/límite |
 |---|---|---|
-| Pytest backend | **11 aprobadas** | SQLite y pruebas de API/configuración; una advertencia no bloqueante de deprecación Starlette/httpx. |
+| Pytest backend | **11 aprobadas** | SQLite y pruebas de API/configuración; una advertencia no bloqueante por deprecación Starlette/httpx. |
 | `python -m compileall -q app tests` | Aprobado | Sintaxis/compilación Python. |
 | `npm run build` | Aprobado | Vite 7.3.6; dependencias reutilizadas de la verificación anterior y artefactos temporales eliminados al terminar. |
 | PDFs bajo `01/02` | **22/22 válidos**, cero archivos no PDF | `pdfinfo`/`pdftotext` exitosos y al menos una página por archivo. |
@@ -111,3 +111,19 @@ No se alteraron bases compartidas ni producción, no se desplegó externamente, 
 El primer ZIP candidato de esta actualización incluyó 135 archivos bajo una única raíz `ECHOSENA-main`. `unzip -t` terminó sin errores; se extrajo a un directorio limpio y los SHA-256 de los **135/135** archivos coincidieron con la copia de trabajo usada para generar ese candidato. Se confirmó la presencia de esquema, seed, guía y bitácora; se excluyeron `.env`, dependencias (`node_modules`/entornos virtuales), `dist`, cachés, bytecode y medios de runtime; se conservaron los `.env.example` seguros. Ese candidato se descartó como preliminar.
 
 El ZIP final se generó después de cerrar esta documentación y pasó de nuevo los controles: 135 archivos, una raíz `ECHOSENA-main`, `unzip -t` sin errores y extracción limpia con coincidencia SHA-256 de **135/135** archivos respecto de la copia de trabajo empaquetada. No contiene `.env`, dependencias, builds, cachés, bytecode ni medios runtime. Su checksum se proporciona en el sidecar `.sha256` junto al archivo de entrega.
+
+## Cierre de validación interna — 25 de noviembre de 2026
+
+Esta sección es la referencia vigente para la entrega interna y no reemplaza las bitácoras históricas anteriores. La versión actual incorpora autenticación, seed demo, CRUD administrativos, manejo genérico de errores, cola editorial y un Centro de gestión reorganizado por módulos: Resumen, Categorías, Reportes, Verificaciones, Usuarios y Evidencias.
+
+| Verificación final | Resultado |
+|---|---|
+| Suite backend | **28 pruebas aprobadas** |
+| `compileall` | Aprobado |
+| `npm run build` | Aprobado con Vite 7.3.6 |
+| Smoke E2E HTTP | **Aprobado**: health, login y CRUD administrativo |
+| Recorrido funcional de navegador | **Aprobado** con Usuario y Administrador |
+| Panel administrativo | **Aprobado**: navegación por módulos y acciones CRUD |
+
+Se validaron registro, login, creación de noticia pendiente, revisión editorial, publicación, aparición en catálogo público, creación/eliminación de categoría, actualización de reporte, creación de verificación y creación de evidencia. El Docker Engine/MySQL del equipo de entrega y el almacenamiento durable de producción siguen siendo validaciones de infraestructura, no fallos de la versión interna.
+
