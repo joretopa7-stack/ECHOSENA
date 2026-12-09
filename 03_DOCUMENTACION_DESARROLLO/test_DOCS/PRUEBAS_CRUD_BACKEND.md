@@ -35,3 +35,8 @@ La primera ejecución detectó una prueba que esperaba 403 cuando la ruta devuel
 ## Límites
 
 Las pruebas acceden a la API FastAPI con TestClient y una base SQLite en memoria. No verifican conectividad ni compatibilidad real con MySQL, migraciones, persistencia, frontend, E2E en navegador, servicios compartidos ni despliegue. Las decisiones de dominio pendientes no se usaron como supuestos nuevos.
+
+## Revalidación final — 25 de noviembre de 2026
+
+La ejecución vigente terminó con **28 passed**. Además de la suite backend, se ejecutaron `compileall`, `npm run build` y `backend/tests/e2e_smoke.py`; todos terminaron correctamente. El recorrido de navegador complementario cubrió Usuario y Administrador, publicación editorial y navegación del Centro de gestión.
+

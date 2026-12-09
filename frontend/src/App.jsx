@@ -3,7 +3,20 @@ import {
   borrarSesion,
   cambiarEstadoNoticia,
   cambiarPortada,
+  actualizarCategoria,
+  actualizarEvidencia,
+  actualizarReporte,
+  actualizarUsuario,
+  actualizarVerificacion,
   crearNoticia,
+  crearCategoria,
+  crearEvidencia,
+  crearVerificacion,
+  eliminarCategoria,
+  eliminarEvidencia,
+  eliminarReporte,
+  eliminarUsuario,
+  eliminarVerificacion,
   guardarSesion,
   iniciarSesion,
   leerSesion,
@@ -12,6 +25,10 @@ import {
   obtenerMediosPorNoticia,
   obtenerNoticia,
   obtenerNoticias,
+  obtenerUsuarios,
+  obtenerReportes,
+  obtenerVerificaciones,
+  obtenerEvidencias,
   registrarUsuario,
   subirMedio,
 } from './services/api'
@@ -400,6 +417,56 @@ function NewsComposer({ categorias, categoryError, onCreated, blocked }) {
   </form>
 }
 
+
+function AdminDashboard() {
+  const [data, setData] = useState({ usuarios: [], categorias: [], reportes: [], verificaciones: [], evidencias: [] })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [updated, setUpdated] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [activeModule, setActiveModule] = useState('resumen')
+  const [forms, setForms] = useState({ categoria: { nombre: '', descripcion: '' }, verificacion: { noticia_id: '', observaciones: '' }, evidencia: { verificacion_id: '', nombre: '', descripcion: '', url: '' } })
+
+  async function load() {
+    setLoading(true); setError('')
+    try {
+      const [usuarios, categorias, reportes, verificaciones, evidencias] = await Promise.all([obtenerUsuarios(), obtenerCategorias(), obtenerReportes(), obtenerVerificaciones(), obtenerEvidencias()])
+      setData({ usuarios: usuarios || [], categorias: categorias || [], reportes: reportes || [], verificaciones: verificaciones || [], evidencias: evidencias || [] })
+      setUpdated(new Date())
+    } catch (err) { setError(err.message || 'No se pudo cargar el centro de gestión.') } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [])
+  async function action(operation, success) {
+    setBusy(true); setError(''); setMessage('')
+    try { await operation(); setMessage(success); await load() } catch (err) { setError(err.message || 'No se pudo completar la operación.') } finally { setBusy(false) }
+  }
+  function setForm(group, key, value) { setForms((current) => ({ ...current, [group]: { ...current[group], [key]: value } })) }
+  function confirmAction(label, operation, success) { if (window.confirm(`¿Confirmas ${label}?`)) action(operation, success) }
+  const field = (group, key, label, type = 'text') => <label className="form-field" key={key}><span>{label}</span><input type={type} value={forms[group][key]} onChange={(event) => setForm(group, key, event.target.value)} required={!['descripcion', 'url', 'observaciones'].includes(key)} /></label>
+  const modules = [['resumen', 'Resumen', 'Vista general'], ['categorias', 'Categorías', `${data.categorias.length} registros`], ['reportes', 'Reportes', `${data.reportes.length} registros`], ['verificaciones', 'Verificaciones', `${data.verificaciones.length} registros`], ['usuarios', 'Usuarios', `${data.usuarios.length} registros`], ['evidencias', 'Evidencias', `${data.evidencias.length} registros`]]
+  const cards = [['usuarios', 'Usuarios', data.usuarios.length, 'Cuentas registradas'], ['categorias', 'Categorías', data.categorias.length, 'Clasificación editorial'], ['reportes', 'Reportes', data.reportes.length, 'Casos para seguimiento'], ['verificaciones', 'Verificaciones', data.verificaciones.length, 'Revisiones registradas'], ['evidencias', 'Evidencias', data.evidencias.length, 'Fuentes asociadas']]
+  const moduleTitle = modules.find(([key]) => key === activeModule)?.[1] || 'Resumen'
+  return <section className="section admin-section" id="gestion">
+    <div className="admin-heading"><div><span className="eyebrow">Panel interno</span><h2>Centro de gestión</h2><p className="section-intro">Un espacio ordenado para revisar, administrar y dar seguimiento a la información.</p></div><button type="button" className="button button--outline" onClick={load} disabled={loading}>{loading ? 'Actualizando…' : 'Actualizar datos'}</button></div>
+    {error && <div className="notice-box notice-box--error" role="alert">{error}<button type="button" className="text-button retry-button" onClick={load}>Reintentar</button></div>}
+    {message && <div className="notice-box notice-box--success" role="status">{message}</div>}
+    <nav className="admin-nav" aria-label="Módulos administrativos">{modules.map(([key, label, hint]) => <button key={key} type="button" className={`admin-nav__item ${activeModule === key ? 'admin-nav__item--active' : ''}`} onClick={() => setActiveModule(key)}><strong>{label}</strong><small>{hint}</small></button>)}</nav>
+    {loading ? <div className="admin-loading">Cargando información del centro de gestión…</div> : !error && <>
+      {activeModule === 'resumen' && <div className="admin-overview"><div className="admin-metrics">{cards.map(([key, title, count, caption]) => <button type="button" className="admin-metric admin-metric--link" key={key} onClick={() => setActiveModule(key)}><strong>{count}</strong><span>{title}</span><small>{caption}</small><em>Ver módulo →</em></button>)}</div><div className="admin-overview-grid"><article className="admin-callout"><span className="eyebrow">Ruta recomendada</span><h3>Revisa primero la cola editorial</h3><p>Los aportes pendientes esperan una decisión de publicación o rechazo.</p><a className="button button--primary" href="#revision">Ir a revisión</a></article><article className="admin-callout admin-callout--soft"><span className="eyebrow">Estado del sistema</span><h3>Todo está listo para operar</h3><p>Última actualización: {updated?.toLocaleTimeString('es-CO') || 'pendiente'}.</p><p className="form-hint">Usa el menú superior para entrar directamente a cada módulo.</p></article></div></div>}
+      {activeModule !== 'resumen' && <div className="admin-module"><div className="admin-module__heading"><div><span className="eyebrow">Módulo administrativo</span><h3>{moduleTitle}</h3><p className="form-hint">Gestiona solo la información de esta sección. Las acciones destructivas piden confirmación.</p></div><button type="button" className="text-button" onClick={() => setActiveModule('resumen')}>← Volver al resumen</button></div>
+        {activeModule === 'categorias' && <div className="admin-panel"><form onSubmit={(event) => { event.preventDefault(); action(() => crearCategoria(forms.categoria), 'Categoría creada correctamente.') }}><div className="form-grid">{field('categoria', 'nombre', 'Nombre')}{field('categoria', 'descripcion', 'Descripción')}</div><button className="button button--primary" disabled={busy}>Crear categoría</button></form><ul className="admin-list">{data.categorias.map((item) => <li key={item.id}><strong>#{item.id} {item.nombre}</strong><span>{item.descripcion || 'Sin descripción'}</span><div className="admin-row-actions"><button className="text-button" onClick={() => { const nombre = window.prompt('Nuevo nombre de categoría', item.nombre); if (nombre?.trim()) action(() => actualizarCategoria(item.id, { nombre: nombre.trim() }), 'Categoría actualizada correctamente.') }}>Editar</button><button className="text-button text-button--danger" onClick={() => confirmAction('eliminar esta categoría', () => eliminarCategoria(item.id), 'Categoría eliminada correctamente.')}>Eliminar</button></div></li>)}</ul></div>}
+        {activeModule === 'reportes' && <div className="admin-panel"><p className="admin-module__hint">Cambia el estado desde el selector. Los reportes son casos para seguimiento editorial.</p><ul className="admin-list">{data.reportes.map((item) => <li key={item.id}><strong>Reporte #{item.id}</strong><span>{item.motivo}</span><StatusBadge value={item.estado} /><div className="admin-row-actions"><select aria-label={`Estado del reporte ${item.id}`} value={item.estado} onChange={(event) => action(() => actualizarReporte(item.id, { estado: event.target.value }), 'Reporte actualizado correctamente.')}><option>Pendiente</option><option>Aceptado</option><option>Rechazado</option></select><button className="text-button text-button--danger" onClick={() => confirmAction('eliminar este reporte', () => eliminarReporte(item.id), 'Reporte eliminado correctamente.')}>Eliminar</button></div></li>)}</ul></div>}
+        {activeModule === 'verificaciones' && <div className="admin-panel"><form onSubmit={(event) => { event.preventDefault(); action(() => crearVerificacion({ noticia_id: Number(forms.verificacion.noticia_id), observaciones: forms.verificacion.observaciones }), 'Verificación creada correctamente.') }}><div className="form-grid">{field('verificacion', 'noticia_id', 'ID de noticia', 'number')}{field('verificacion', 'observaciones', 'Observaciones')}</div><button className="button button--primary" disabled={busy}>Crear verificación</button></form><ul className="admin-list">{data.verificaciones.map((item) => <li key={item.id}><strong>Noticia #{item.noticia_id}</strong><span>{item.observaciones || 'Sin observaciones'}</span><StatusBadge value={item.estado} /><div className="admin-row-actions"><select aria-label={`Estado de la verificación ${item.id}`} value={item.estado} onChange={(event) => action(() => actualizarVerificacion(item.id, { estado: event.target.value }), 'Verificación actualizada correctamente.')}>{['PENDIENTE', 'VERIFICADA', 'FALSA', 'RECTIFICADA'].map((state) => <option key={state}>{state}</option>)}</select><button className="text-button text-button--danger" onClick={() => confirmAction('eliminar esta verificación', () => eliminarVerificacion(item.id), 'Verificación eliminada correctamente.')}>Eliminar</button></div></li>)}</ul></div>}
+        {activeModule === 'usuarios' && <div className="admin-panel"><p className="admin-module__hint">El registro público crea usuarios. Desde aquí el administrador puede ajustar roles o retirar cuentas de prueba.</p><ul className="admin-list">{data.usuarios.map((item) => <li key={item.id}><strong>{item.nombre}</strong><span>{item.correo}</span><StatusBadge value={item.rol} /><div className="admin-row-actions"><select aria-label={`Rol de ${item.nombre}`} value={item.rol} onChange={(event) => action(() => actualizarUsuario(item.id, { nombre: item.nombre, correo: item.correo, rol: event.target.value }), 'Usuario actualizado correctamente.')}><option>Usuario</option><option>Administrador</option></select><button className="text-button text-button--danger" onClick={() => confirmAction('eliminar este usuario', () => eliminarUsuario(item.id), 'Usuario eliminado correctamente.')}>Eliminar</button></div></li>)}</ul></div>}
+        {activeModule === 'evidencias' && <div className="admin-panel"><form onSubmit={(event) => { event.preventDefault(); action(() => crearEvidencia({ ...forms.evidencia, verificacion_id: Number(forms.evidencia.verificacion_id) }), 'Evidencia creada correctamente.') }}><div className="form-grid">{field('evidencia', 'verificacion_id', 'ID de verificación', 'number')}{field('evidencia', 'nombre', 'Nombre')}{field('evidencia', 'descripcion', 'Descripción')}{field('evidencia', 'url', 'URL')}</div><button className="button button--primary" disabled={busy}>Crear evidencia</button></form><ul className="admin-list">{data.evidencias.map((item) => <li key={item.id}><strong>{item.nombre}</strong><span>{item.descripcion || 'Sin descripción'}</span><div className="admin-row-actions"><button className="text-button" onClick={() => { const nombre = window.prompt('Nuevo nombre de evidencia', item.nombre); if (nombre?.trim()) action(() => actualizarEvidencia(item.id, { nombre: nombre.trim() }), 'Evidencia actualizada correctamente.') }}>Editar</button><button className="text-button text-button--danger" onClick={() => confirmAction('eliminar esta evidencia', () => eliminarEvidencia(item.id), 'Evidencia eliminada correctamente.')}>Eliminar</button></div></li>)}</ul></div>}
+      </div>}
+    </>}
+  </section>
+}
+
+function StatusBadge({ value }) { return <span className="status status--accepted"><span className="status__dot" />{value || 'Sin estado'}</span> }
+
 function App() {
   const [session, setSession] = useState(() => leerSesion())
   const user = session?.usuario || null
@@ -634,10 +701,13 @@ function App() {
         </section>
       </>}
 
-      {admin && <section className="section section--soft admin-section" id="revision">
+      {admin && <>
+        <AdminDashboard />
+      <section className="section section--soft admin-section" id="revision">
         <div className="section-heading"><div><span className="eyebrow">Administración editorial</span><h2>Cola de revisión</h2><p className="section-intro">Revisa el contenido y los medios antes de publicar o rechazar.</p></div><span className="queue-count">{pendingNews.length} pendientes</span></div>
         {pendingNews.length === 0 ? <div className="notice-box">No hay noticias pendientes de revisión.</div> : <div className="news-grid">{pendingNews.map((news) => <NewsCard key={news.id} noticia={news} onOpen={openNews} showAuthor />)}</div>}
-      </section>}
+      </section>
+      </>}
 
       <section className="section section--soft status-section">
         <div className="section-heading"><div><span className="eyebrow">Transparencia</span><h2>Estados de revisión</h2></div></div>

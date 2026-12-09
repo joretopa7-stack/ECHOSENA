@@ -75,8 +75,10 @@ def actualizar_usuario(
 def eliminar_usuario(
     id: int,
     db: Session = Depends(get_db),
-    _admin=Depends(require_admin),
+    actual=Depends(require_admin),
 ):
+    if id == actual.id:
+        raise HTTPException(status_code=400, detail="No puedes eliminar la cuenta administrativa activa.")
     resultado = usuario.eliminar_usuario(db, id)
     if resultado is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")

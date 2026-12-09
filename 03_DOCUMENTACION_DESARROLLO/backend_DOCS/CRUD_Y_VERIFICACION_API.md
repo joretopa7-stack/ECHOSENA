@@ -20,3 +20,8 @@ La ruta ahora obtiene la noticia usando la identidad del administrador autentica
 La corrección se limita a `backend/app/routes/noticias.py`. No cambia el esquema de datos, los modelos SQLAlchemy, las migraciones, el estado de la noticia, los permisos del endpoint ni el contrato de respuesta. La prueba de integración usa SQLite en memoria y datos ficticios; no demuestra compatibilidad con MySQL, persistencia real, interacción E2E ni despliegue.
 
 No se alteraron las decisiones de dominio aún pendientes enumeradas en `DOCUMENTOS_Y_VIGENCIA.md`.
+
+## Vigencia para la entrega interna — 25 de noviembre de 2026
+
+La cobertura descrita en este documento se conserva y fue revalidada con la suite actual: **28 pruebas aprobadas**. El frontend administrativo consume estas operaciones desde un Centro de gestión con módulos separados para Categorías, Reportes, Verificaciones, Usuarios y Evidencias. El smoke E2E HTTP también comprobó health, login y CRUD de categorías, verificaciones y evidencias contra una instancia levantada.
+

@@ -1,152 +1,77 @@
--- DATOS DE DEMOSTRACION: completamente ficticios y solo para desarrollo/pruebas.
--- Las categorias marcadas [DEMO] no son un catalogo aprobado para produccion.
--- Los correos usan el dominio reservado .invalid.
--- Las contrasenas almacenadas son hashes bcrypt de secretos aleatorios descartados;
--- no existe una clave de inicio de sesion asociada ni se crea un Administrador.
--- No se insertan medios porque este seed no crea archivos binarios en disco.
-
+-- SEED DE DEMOSTRACION INTERNA. Todos los datos son ficticios.
+-- Los correos usan .invalid y no representan personas, instituciones ni hechos reales.
+-- El seed no contiene credenciales de Administrador; el administrador temporal se crea
+-- durante la ejecución aislada mediante una variable de entorno efímera.
 START TRANSACTION;
 
-INSERT INTO usuarios (nombre, correo, password, rol)
-VALUES
-    (
-        'Autora ficticia de demostracion',
-        'autora.demo@echosena.invalid',
-        '$2b$12$PSoKbZ.4I8knZxsC69ubuuYvpS05CMxYCW2m3EE8p1Df./CKx9Lr2',
-        'Usuario'
-    ),
-    (
-        'Reportante ficticio de demostracion',
-        'reportante.demo@echosena.invalid',
-        '$2b$12$zZ7dTe4da4nV5khz9/5urOdKpNHvKXK29oOP3k2yXsHd3/bknIrQO',
-        'Usuario'
-    )
-ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id);
+INSERT INTO usuarios (nombre, correo, password, rol) VALUES
+('Ana Torres Demo','ana.torres@echosena.example.com','$2b$12$PSoKbZ.4I8knZxsC69ubuuYvpS05CMxYCW2m3EE8p1Df./CKx9Lr2','Usuario'),
+('Bruno Mesa Demo','bruno.mesa@echosena.example.com','$2b$12$PSoKbZ.4I8knZxsC69ubOdKpNHvKXK29oOP3k2yXsHd3/bknIrQO','Usuario'),
+('Camila Rios Demo','camila.rios@echosena.example.com','$2b$12$PSoKbZ.4I8knZxsC69ubuuYvpS05CMxYCW2m3EE8p1Df./CKx9Lr2','Usuario'),
+('Diego Pardo Demo','diego.pardo@echosena.example.com','$2b$12$PSoKbZ.4I8knZxsC69ubuuYvpS05CMxYCW2m3EE8p1Df./CKx9Lr2','Usuario'),
+('Elena Gil Demo','elena.gil@echosena.example.com','$2b$12$PSoKbZ.4I8knZxsC69ubuuYvpS05CMxYCW2m3EE8p1Df./CKx9Lr2','Usuario')
+ON DUPLICATE KEY UPDATE nombre=VALUES(nombre);
 
-INSERT INTO categorias (nombre, descripcion)
-VALUES
-    (
-        '[DEMO] Ciencia y tecnologia',
-        'Categoria sintetica ficticia; requiere aprobacion del equipo antes de uso real.'
-    ),
-    (
-        '[DEMO] Alfabetizacion digital',
-        'Categoria sintetica ficticia; requiere aprobacion del equipo antes de uso real.'
-    )
-ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id);
+INSERT INTO categorias (nombre, descripcion) VALUES
+('[DEMO] Ciencia y tecnologia','Contenido sintético de prueba sobre ciencia y tecnología.'),
+('[DEMO] Alfabetizacion digital','Contenido sintético de prueba sobre habilidades digitales.'),
+('[DEMO] Comunidad','Contenido sintético de prueba sobre participación comunitaria.'),
+('[DEMO] Ambiente','Contenido sintético de prueba sobre cuidado ambiental.'),
+('[DEMO] Educación','Contenido sintético de prueba sobre experiencias educativas.')
+ON DUPLICATE KEY UPDATE descripcion=VALUES(descripcion);
 
-SET @demo_autora_id = (
-    SELECT id FROM usuarios
-    WHERE correo = 'autora.demo@echosena.invalid'
-    LIMIT 1
-);
-SET @demo_reportante_id = (
-    SELECT id FROM usuarios
-    WHERE correo = 'reportante.demo@echosena.invalid'
-    LIMIT 1
-);
-SET @demo_ciencia_id = (
-    SELECT id FROM categorias
-    WHERE nombre = '[DEMO] Ciencia y tecnologia'
-    LIMIT 1
-);
-SET @demo_alfabetizacion_id = (
-    SELECT id FROM categorias
-    WHERE nombre = '[DEMO] Alfabetizacion digital'
-    LIMIT 1
-);
+SET @u1=(SELECT id FROM usuarios WHERE correo='ana.torres@echosena.example.com' LIMIT 1);
+SET @u2=(SELECT id FROM usuarios WHERE correo='bruno.mesa@echosena.example.com' LIMIT 1);
+SET @u3=(SELECT id FROM usuarios WHERE correo='camila.rios@echosena.example.com' LIMIT 1);
+SET @u4=(SELECT id FROM usuarios WHERE correo='diego.pardo@echosena.example.com' LIMIT 1);
+SET @u5=(SELECT id FROM usuarios WHERE correo='elena.gil@echosena.example.com' LIMIT 1);
+SET @c1=(SELECT id FROM categorias WHERE nombre='[DEMO] Ciencia y tecnologia' LIMIT 1);
+SET @c2=(SELECT id FROM categorias WHERE nombre='[DEMO] Alfabetizacion digital' LIMIT 1);
+SET @c3=(SELECT id FROM categorias WHERE nombre='[DEMO] Comunidad' LIMIT 1);
+SET @c4=(SELECT id FROM categorias WHERE nombre='[DEMO] Ambiente' LIMIT 1);
+SET @c5=(SELECT id FROM categorias WHERE nombre='[DEMO] Educación' LIMIT 1);
 
-INSERT INTO noticias (
-    usuario_id, categoria_id, titulo, contenido, estado, motivo_rechazo, fecha_publicacion
-)
-SELECT
-    @demo_autora_id,
-    @demo_ciencia_id,
-    '[FICTICIA] Registro de datos simulados en laboratorio escolar',
-    'Contenido enteramente ficticio para pruebas de EchoSena. No describe hechos, personas, instituciones ni mediciones reales.',
-    'PUBLICADO',
-    NULL,
-    CURRENT_TIMESTAMP
-WHERE @demo_autora_id IS NOT NULL
-  AND @demo_ciencia_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM noticias
-      WHERE usuario_id = @demo_autora_id
-        AND titulo = '[FICTICIA] Registro de datos simulados en laboratorio escolar'
-  );
+INSERT INTO noticias (usuario_id,categoria_id,titulo,contenido,estado,fecha_publicacion) VALUES
+(@u1,@c1,'[FICTICIA] Laboratorio escolar de sensores','Registro sintético para demostrar una noticia publicada y su detalle.','PUBLICADO',CURRENT_TIMESTAMP),
+(@u2,@c2,'[FICTICIA] Taller de navegación segura','Registro sintético para demostrar una segunda noticia publicada.','PUBLICADO',CURRENT_TIMESTAMP),
+(@u3,@c3,'[FICTICIA] Asamblea de participación local','Registro sintético para demostrar una tercera noticia publicada.','PUBLICADO',CURRENT_TIMESTAMP),
+(@u4,@c4,'[FICTICIA] Huerta comunitaria de prueba','Registro sintético para demostrar una cuarta noticia publicada.','PUBLICADO',CURRENT_TIMESTAMP),
+(@u5,@c5,'[FICTICIA] Club de lectura experimental','Registro sintético para demostrar una quinta noticia publicada.','PUBLICADO',CURRENT_TIMESTAMP),
+(@u1,@c2,'[FICTICIA] Aporte pendiente de revisión','Registro sintético para probar la cola administrativa.','PENDIENTE',NULL),
+(@u2,@c3,'[FICTICIA] Aporte rechazado de ejemplo','Registro sintético para probar el motivo de rechazo.','RECHAZADO',NULL);
 
-INSERT INTO noticias (
-    usuario_id, categoria_id, titulo, contenido, estado, motivo_rechazo, fecha_publicacion
-)
-SELECT
-    @demo_autora_id,
-    @demo_alfabetizacion_id,
-    '[FICTICIA] Actividad de alfabetizacion digital de ejemplo',
-    'Registro sintetico en estado PENDIENTE para verificar el flujo editorial; no corresponde a una convocatoria real.',
-    'PENDIENTE',
-    NULL,
-    NULL
-WHERE @demo_autora_id IS NOT NULL
-  AND @demo_alfabetizacion_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM noticias
-      WHERE usuario_id = @demo_autora_id
-        AND titulo = '[FICTICIA] Actividad de alfabetizacion digital de ejemplo'
-  );
+SET @n1=(SELECT id FROM noticias WHERE titulo='[FICTICIA] Laboratorio escolar de sensores' LIMIT 1);
+SET @n2=(SELECT id FROM noticias WHERE titulo='[FICTICIA] Taller de navegación segura' LIMIT 1);
+SET @n3=(SELECT id FROM noticias WHERE titulo='[FICTICIA] Asamblea de participación local' LIMIT 1);
+SET @n4=(SELECT id FROM noticias WHERE titulo='[FICTICIA] Huerta comunitaria de prueba' LIMIT 1);
+SET @n5=(SELECT id FROM noticias WHERE titulo='[FICTICIA] Club de lectura experimental' LIMIT 1);
 
-INSERT INTO noticias (
-    usuario_id, categoria_id, titulo, contenido, estado, motivo_rechazo, fecha_publicacion
-)
-SELECT
-    @demo_autora_id,
-    @demo_ciencia_id,
-    '[FICTICIA] Caso de rechazo para probar el motivo editorial',
-    'Contenido ficticio de laboratorio para comprobar el estado RECHAZADO y su motivo asociado.',
-    'RECHAZADO',
-    'Motivo ficticio de prueba; no representa una decision editorial real.',
-    NULL
-WHERE @demo_autora_id IS NOT NULL
-  AND @demo_ciencia_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM noticias
-      WHERE usuario_id = @demo_autora_id
-        AND titulo = '[FICTICIA] Caso de rechazo para probar el motivo editorial'
-  );
+INSERT INTO comentarios (noticia_id,usuario_id,contenido) VALUES
+(@n1,@u2,'Comentario ficticio: el registro explica el contexto de forma clara.'),
+(@n2,@u3,'Comentario ficticio: se solicita revisar la fuente asociada.'),
+(@n3,@u4,'Comentario ficticio: la comunidad puede consultar el detalle.'),
+(@n4,@u5,'Comentario ficticio: información útil para la demostración.'),
+(@n5,@u1,'Comentario ficticio: aporte de prueba para el módulo social.');
 
-SET @demo_noticia_publicada_id = (
-    SELECT id FROM noticias
-    WHERE usuario_id = @demo_autora_id
-      AND titulo = '[FICTICIA] Registro de datos simulados en laboratorio escolar'
-    LIMIT 1
-);
+INSERT INTO reportes (noticia_id,usuario_id,motivo,estado) VALUES
+(@n1,@u2,'Reporte ficticio por fuente insuficiente.','Pendiente'),
+(@n2,@u3,'Reporte ficticio por información desactualizada.','Aceptado'),
+(@n3,@u4,'Reporte ficticio para probar seguimiento.','Rechazado'),
+(@n4,@u5,'Reporte ficticio por título ambiguo.','Pendiente'),
+(@n5,@u1,'Reporte ficticio de demostración editorial.','Pendiente');
 
-INSERT INTO comentarios (noticia_id, usuario_id, contenido)
-SELECT
-    @demo_noticia_publicada_id,
-    @demo_reportante_id,
-    'Comentario ficticio de demostracion; no corresponde a una persona real.'
-WHERE @demo_noticia_publicada_id IS NOT NULL
-  AND @demo_reportante_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM comentarios
-      WHERE noticia_id = @demo_noticia_publicada_id
-        AND usuario_id = @demo_reportante_id
-        AND contenido = 'Comentario ficticio de demostracion; no corresponde a una persona real.'
-  );
+INSERT INTO verificaciones (noticia_id,usuario_id,estado,observaciones) VALUES
+(@n1,@u1,'VERIFICADA','Observación ficticia: datos consistentes en la demo.'),
+(@n2,@u2,'PENDIENTE','Observación ficticia: requiere una fuente adicional.'),
+(@n3,@u3,'FALSA','Observación ficticia: resultado usado para probar estados.'),
+(@n4,@u4,'RECTIFICADA','Observación ficticia: se simuló una corrección.'),
+(@n5,@u5,'VERIFICADA','Observación ficticia: revisión cerrada en la demo.');
 
-INSERT INTO reportes (noticia_id, usuario_id, motivo, estado)
-SELECT
-    @demo_noticia_publicada_id,
-    @demo_reportante_id,
-    'Reporte ficticio de demostracion para probar el registro y seguimiento.',
-    'Pendiente'
-WHERE @demo_noticia_publicada_id IS NOT NULL
-  AND @demo_reportante_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM reportes
-      WHERE noticia_id = @demo_noticia_publicada_id
-        AND usuario_id = @demo_reportante_id
-        AND motivo = 'Reporte ficticio de demostracion para probar el registro y seguimiento.'
-  );
+INSERT INTO evidencias (verificacion_id,nombre,descripcion,url) VALUES
+(1,'Ficha sintética de laboratorio','Documento ficticio generado para la demo.','https://echosena.invalid/demo/ficha-1'),
+(2,'Captura sintética del taller','Recurso ficticio generado para la demo.','https://echosena.invalid/demo/ficha-2'),
+(3,'Acta sintética de revisión','Recurso ficticio generado para la demo.','https://echosena.invalid/demo/ficha-3'),
+(4,'Registro sintético ambiental','Recurso ficticio generado para la demo.','https://echosena.invalid/demo/ficha-4'),
+(5,'Bibliografía sintética','Recurso ficticio generado para la demo.','https://echosena.invalid/demo/ficha-5');
 
 COMMIT;

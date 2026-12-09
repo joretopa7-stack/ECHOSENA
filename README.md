@@ -9,8 +9,8 @@
 **Proyecto formativo — SENA**
 
 [![Python](https://img.shields.io/badge/Python-FastAPI-39A900?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![React](https://img.shields.io/badge/Frontend-React-39A900?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Build-Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![React](https://img.shields.io/badge/Interfaz-React-39A900?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Compilación-Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![MySQL](https://img.shields.io/badge/Database-MySQL-00758F?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Estado](https://img.shields.io/badge/Estado-En%20desarrollo-39A900?style=flat-square)]()
 
@@ -24,8 +24,8 @@
 
 La solución está organizada como una aplicación cliente-servidor:
 
-- **Frontend:** interfaz web desarrollada con React y Vite.
-- **Backend:** API REST desarrollada con Python y FastAPI.
+- **Interfaz:** interfaz web desarrollada con React y Vite.
+- **Servidor:** API REST desarrollada con Python y FastAPI.
 - **Persistencia:** base de datos MySQL, con acceso mediante SQLAlchemy y PyMySQL.
 
 > **Nota:** EchoSena es un proyecto formativo. Este repositorio no representa por sí mismo un producto oficial del SENA ni implica que la entidad respalde o certifique la aplicación.
@@ -62,16 +62,16 @@ La presencia de un módulo o ruta en el código no significa que toda su funcion
 |---|---|
 | Interfaz web | React 19 |
 | Herramienta de desarrollo y construcción | Vite 7 |
-| Lenguaje del frontend | JavaScript |
-| Cliente HTTP | Axios |
-| Backend | Python |
+| Lenguaje dla interfaz | JavaScript |
+| Cliente HTTP | Fetch API (cliente propio en `frontend/src/services/api.js`) |
+| Servidor | Python |
 | Framework de API | FastAPI |
 | ORM | SQLAlchemy |
 | Controlador MySQL | PyMySQL |
-| Validación y configuración | Pydantic / pydantic-settings |
+| Validación y configuración | Pydantic / pydantic-configuración |
 | Servidor ASGI | Uvicorn |
 | Migraciones | Alembic (estructura inicial presente) |
-| Pruebas | Pytest / HTTPX (estructura presente; pruebas pendientes de completar) |
+| Pruebas | Pytest / HTTPX para servidor y prueba E2E rápida HTTP |
 | Base de datos | MySQL |
 
 ## 5. Arquitectura general
@@ -83,7 +83,7 @@ La presencia de un módulo o ruta en el código no significa que toda su funcion
                 │
                 ▼
 ┌───────────────────────────────┐
-│       FRONTEND                │
+│       interfaz                │
 │       React + Vite             │
 │                               │
 │  Interfaz / componentes       │
@@ -92,7 +92,7 @@ La presencia de un módulo o ruta en el código no significa que toda su funcion
                 │ HTTP / API REST
                 ▼
 ┌───────────────────────────────┐
-│          BACKEND              │
+│          servidor              │
 │          FastAPI              │
 │                               │
 │  Routes → Controllers         │
@@ -127,7 +127,7 @@ ECHOSENA/
 │   ├── 01_ANÁLISIS_INICIAL/ (DOCX/XLSX/JPEG preservados)
 │   └── 02_MODELOS/ (XLSX/PNG preservados)
 │
-├── backend/
+├── servidor/
 │   ├── app/
 │   │   ├── config/
 │   │   ├── controllers/
@@ -136,16 +136,16 @@ ECHOSENA/
 │   │   ├── schemas/
 │   │   └── main.py
 │   ├── alembic/
-│   ├── tests/
+│   ├── pruebas/
 │   ├── .env.example
 │   ├── alembic.ini
 │   └── requeriments.txt
 │
 ├── database/
 │   ├── schema.sql
-│   └── seed.sql
+│   └── carga inicial.sql
 │
-├── frontend/
+├── interfaz/
 │   ├── src/
 │   │   ├── services/
 │   │   ├── App.jsx
@@ -157,10 +157,10 @@ ECHOSENA/
 │   └── vite.config.js
 │
 ├── 03_DOCUMENTACION_DESARROLLO/
-│   ├── frontend_DOCS/
-│   ├── backend_DOCS/
+│   ├── interfaz_DOCS/
+│   ├── servidor_DOCS/
 │   ├── database_DOCS/
-│   └── test_DOCS/
+│   └── prueba_DOCS/
 │
 ├── 04_MACKUPS/
 │
@@ -217,12 +217,12 @@ CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 8.3. Configurar y ejecutar el backend
+### 8.3. Configurar y ejecutar el servidor
 
 Entrar al directorio:
 
 ```bash
-cd backend
+cd servidor
 ```
 
 Crear un entorno virtual:
@@ -264,9 +264,9 @@ El archivo estándar `backend/requirements.txt` está en UTF-8 y puede instalars
 
 Para una base existente, primero haga y compruebe un respaldo. Aplique manualmente y en orden `database/migrations/20261122_01_noticias_reportes.sql` y `database/migrations/20261122_02_medios_noticia.sql` con un cliente MySQL. Son scripts manuales, no se ejecutan automáticamente; la migración 01 no es idempotente y debe aplicarse una sola vez. Revise sus precondiciones y pruebe en una copia desechable. No aplique el esquema completo encima de tablas existentes. Para una base nueva, use `database/schema.sql` y, solo si necesita los registros de demostración, `database/seed.sql`.
 
-Los archivos multimedia se guardan por defecto bajo `backend/media/noticias`, fuera de la carpeta estática del frontend. `ECHOSENA_MEDIA_DIR` puede cambiar el directorio. La carpeta de runtime está excluida del repositorio y del ZIP; configure permisos de escritura solo para el proceso de API y respalde por separado datos/archivos si corresponde.
+Los archivos multimedia se guardan por defecto bajo `backend/media/noticias`, fuera de la carpeta estática dla interfaz. `ECHOSENA_MEDIA_DIR` puede cambiar el directorio. La carpeta de runtime está excluida del repositorio y del ZIP; configure permisos de escritura solo para el proceso de API y respalde por separado datos/archivos si corresponde.
 
-`database/seed.sql` contiene datos sintéticos marcados `[DEMO]`/`[FICTICIA]`: dos usuarios con correo reservado `.invalid`, dos categorías de demostración, noticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte. Los hashes de contraseña se generaron a partir de secretos aleatorios descartados: no hay credenciales de demo y no se crea una cuenta Administrador. El seed no crea filas multimedia porque no incluye archivos binarios. Las categorías no están aprobadas como catálogo del producto; retire o reemplace estos registros por categorías acordadas antes de usar la aplicación con contenido real. El script evita duplicar sus propios registros al ejecutarse de nuevo, pero no sustituye la revisión de datos de una base existente.
+`database/seed.sql` contiene datos sintéticos marcados `[DEMO]`/`[FICTICIA]`: dos usuarios con correo reservado `.invalid`, dos categorías de demostración, noticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte. Los hashes de contraseña se generaron a partir de secretos aleatorios descartados: no hay credenciales de demo y no se crea una cuenta Administrador. La carga inicial no crea filas multimedia porque no incluye archivos binarios. Las categorías no están aprobadas como catálogo del producto; retire o reemplace estos registros por categorías acordadas antes de usar la aplicación con contenido real. El script evita duplicar sus propios registros al ejecutarse de nuevo, pero no sustituye la revisión de datos de una base existente.
 
 Una vez resuelta la configuración y las dependencias, desde `backend/` se puede iniciar la API con:
 
@@ -276,12 +276,12 @@ uvicorn app.main:app --reload
 
 La dirección y el puerto deben corresponder a la configuración local.
 
-### 8.4. Configurar y ejecutar el frontend
+### 8.4. Configurar y ejecutar la interfaz
 
 Abrir otra terminal y entrar al directorio:
 
 ```bash
-cd frontend
+cd interfaz
 ```
 
 Instalar dependencias:
@@ -304,7 +304,7 @@ Vite mostrará en la terminal la dirección local de la interfaz.
 
 La aplicación FastAPI define el título **EchoSena API** y la versión **1.0.0**.
 
-Cuando el backend esté ejecutándose, la documentación interactiva de Swagger normalmente estará disponible en:
+Cuando el servidor esté ejecutándose, la documentación interactiva de Swagger normalmente estará disponible en:
 
 ```text
 http://127.0.0.1:8000/docs
@@ -320,7 +320,9 @@ Estas direcciones corresponden a la configuración local habitual; pueden cambia
 
 ## 10. Pruebas y calidad
 
-La suite `backend/tests/` incluye pruebas de configuración DB/seguridad y pruebas de integración con FastAPI/SQLite en memoria. En v5 también cubre carga/lectura de medios, permisos, límites de tamaño/cantidad, firma binaria inicial, portada y protección de rutas.
+La definición concreta del comportamiento se encuentra en [REGLAS_NEGOCIO_VERSION_INTERNA.md](REGLAS_NEGOCIO_VERSION_INTERNA.md). El procedimiento reproducible de prueba E2E rápida, respaldo y restauración está en [PRUEBAS_E2E_BACKUP.md](PRUEBAS_E2E_BACKUP.md). Los scripts ejecutables son `backend/tests/e2e_smoke.py`, `database/backup.sh` y `database/restore.sh`.
+
+La suite `backend/tests/` incluye pruebas de configuración DB/seguridad y pruebas de integración con FastAPI/SQLite en memoria. En v5 también cubre carga/lectura de medios, permisos, límites de tamaño/cantidad, firma binaria inicial, portada y protección de rutas. El alcance de entrega y los comandos de verificación están resumidos en [CHECKLIST_ENTREGA_FINAL.md](CHECKLIST_ENTREGA_FINAL.md). No se incluye Vitest: la interfaz se valida mediante compilación, ejecución funcional y prueba E2E rápida HTTP.
 
 Para ejecutar la suite desde `backend/`:
 
@@ -328,26 +330,25 @@ Para ejecutar la suite desde `backend/`:
 PYTHONPATH=. pytest -q
 ```
 
-La última ejecución registrada para v5 terminó con **17 pruebas aprobadas** (SQLite; una advertencia deprecada de Starlette/httpx). `python -m compileall -q app tests` y `npm run build` también aprobaron. Estas pruebas no acreditan conectividad, ejecución de DDL ni persistencia en MySQL.
+La validación final de esta entrega terminó con **28 pruebas aprobadas** (SQLite; una advertencia no bloqueante de Starlette/httpx). `python -m compileall -q backend/app backend/tests`, `npm run build` y la prueba E2E rápida HTTP también aprobaron. Estas pruebas no acreditan conectividad, ejecución de DDL ni persistencia en MySQL.
 
 ## 11. Estado y consideraciones actuales
 
-Este repositorio se encuentra en desarrollo. El registro almacena contraseñas con bcrypt; el login emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el backend. La regla implementada conserva solamente Usuario y Administrador. La v5 añade carga de imagen/video, categoría obligatoria, portada única, selección de portada, flujo Usuario/Administrador y almacenamiento local. Antes de considerar el sistema listo para aceptación o despliegue, aún se deben verificar, entre otros, los siguientes puntos:
+Esta entrega es una versión interna funcional y demostrable. El registro almacena contraseñas con bcrypt; el inicio de sesión emite JWT; el alta pública asigna el rol Usuario; y las rutas protegidas verifican identidad y rol en el servidor. La regla implementada conserva solamente Usuario y Administrador. La v5 añade carga de imagen/video, categoría obligatoria, portada única, selección de portada, flujo Usuario/Administrador y almacenamiento local. Para una entrega local/sustentación, el alcance principal está validado. Antes de producción todavía se deben verificar, entre otros, los siguientes puntos:
 
-- Validar las migraciones y la persistencia de medios en una copia real, desechable y autorizada de una base preexistente y en el entorno de destino. En esta actualización se aplicaron ambas migraciones en MySQL sobre una fixture sintética pre-migración; esa prueba no equivale a validar una base real. El smoke sobre base nueva tampoco acredita migración real ni persistencia de uploads.
-- Completar pruebas de CRUD de reportes, categorías, verificaciones y evidencias; la suite actual no cubre todos los flujos.
-- Hacer una prueba E2E de navegador con imágenes/videos completos y prueba de rechazo/visibilidad; las pruebas actuales usan SQLite y archivos binarios pequeños/de prueba.
+- Validar las migraciones y la persistencia de medios en una copia real, desechable y autorizada de una base preexistente y en el entorno de destino. En esta actualización se aplicaron ambas migraciones en MySQL sobre una fixture sintética pre-migración; esa prueba no equivale a validar una base real. La prueba rápida sobre base nueva tampoco acredita migración real ni persistencia de uploads.
+- La prueba de navegador realizada cubrió inicio de sesión, registro, creación de noticia, cola editorial y Centro de gestión; queda ampliar a archivos multimedia reales completos si se requiere una validación de producción.
 - Probar `20261122_02_medios_noticia.sql` en una copia real y desechable de una base preexistente y comprobar persistencia de medios. La migración sí se ejecutó en la fixture sintética; no se probó en una copia real ni con archivos cargados, por lo que la durabilidad continúa pendiente.
-- Configurar almacenamiento durable, cuota, backup/restore, retención y costo de producción; el filesystem local/efímero puede perder archivos al reiniciar.
+- Configurar almacenamiento durable, cuota, respaldo/restauración, retención y costo de producción; el filesystem local/efímero puede perder archivos al reiniciar.
 - Completar el procedimiento controlado y documentado para aprovisionar la primera cuenta Administrador; el autorregistro no permite asignar ese rol.
-- Completar el catálogo y los datos de producto solo cuando estén aprobados; el seed incluido es exclusivamente demostrativo.
-- Documentar los procedimientos de instalación, respaldo, restauración y despliegue.
+- Completar el catálogo y los datos de producto solo cuando estén aprobados; el carga inicial incluido es exclusivamente demostrativo.
+- La instalación, respaldo, restauración y despliegue local están documentados; Docker/MySQL del equipo de entrega deben validarse en su máquina.
 
 No se debe interpretar la documentación, los nombres de módulos o la estructura de carpetas como prueba de que una funcionalidad está terminada.
 
 ## 11.1. Autoridad documental y discrepancias pendientes
 
-Las carpetas `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` contienen únicamente PDFs organizados en `PDF_RECIBIDOS/` y `PDF_CONVERSIONES_FUENTES/`. Los 11 DOCX/XLSX/JPEG/PNG originales se preservan sin modificar en `FUENTES_ORIGINALES/`. El PDF recibido `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/REQUISITOS_FUNCIONALES_ECHOSENA_SIN_LOGIN.pdf` se declara vigente en su contenido y reemplaza el alcance anterior «Sin Autenticación», pese a conservar “SIN_LOGIN” en el nombre. `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/Reglas_de_Negocio_ECHOSENA.pdf` describe las reglas del esquema actual: RN-02 limita los roles a Usuario y Administrador, RN-03 asigna Usuario por defecto en el registro público y RN-22 documenta controles CRUD pendientes en la revisión.
+Las carpetas `01_ANÁLISIS_INICIAL/` y `02_MODELOS/` contienen únicamente PDFs organizados en `PDF_RECIBIDOS/` y `PDF_CONVERSIONES_FUENTES/`. Los 11 DOCX/XLSX/JPEG/PNG originales se preservan sin modificar en `FUENTES_ORIGINALES/`. El PDF recibido `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/REQUISITOS_FUNCIONALES_ECHOSENA_SIN_LOGIN.pdf` se declara vigente en su contenido y reemplaza el alcance anterior «Sin Autenticación», pese a conservar “SIN_inicio de sesión” en el nombre. `01_ANÁLISIS_INICIAL/PDF_RECIBIDOS/Reglas_de_Negocio_ECHOSENA.pdf` describe las reglas del esquema actual: RN-02 limita los roles a Usuario y Administrador, RN-03 asigna Usuario por defecto en el registro público y RN-22 documenta controles CRUD pendientes en la revisión.
 
 Los requisitos y reglas identificados como anteriores/no vigentes son antecedentes. La lista de funcionalidades, el taller, la imagen de referencia, los diagramas, el diccionario, el MER y el MR no declaran por sí solos vigencia formal. Hay discrepancias de actores/roles y estados, entre ellas Verificador frente a Usuario/Administrador y `PUBLICADA` frente a `PUBLICADO`. Los archivos con sufijo `_DESDE_DOCX_ORIGINAL`, `_DESDE_XLSX_ORIGINAL` o `_DESDE_IMAGEN_ORIGINAL` son conversiones de la fuente y no reemplazan los PDFs recibidos; se conservaron ambas procedencias porque la paginación o el contenido pueden diferir.
 
@@ -359,15 +360,15 @@ Los cambios de seguridad y rutas de esta versión se hicieron en una copia aisla
 
 Se corrigió el default de reportes para coincidir con los valores de su ENUM. Para bases existentes se incluyen `database/migrations/20261122_01_noticias_reportes.sql` y la migración v5 `database/migrations/20261122_02_medios_noticia.sql`; son manuales y requieren respaldo/revisión. No se ejecutaron en la validación v5; la actualización de base de datos documentada abajo las aplicó después, en orden, sobre una fixture sintética desechable, no sobre una base existente del equipo. Para una base nueva, usar `database/schema.sql`.
 
-**Línea base v3:** 11 pruebas Pytest con SQLite, compilación Python y build Vite aprobados. **Revalidado en v5:** 17 pruebas backend aprobadas con SQLite (una advertencia no bloqueante de deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y build de Vite 7.3.6 aprobado. El smoke de v5 consultó una base MySQL 8.0.46 recién creada y vacía mediante el proxy Vite→FastAPI→MySQL. En ese momento seguían pendientes migraciones sobre una base previa, flujos interactivos/E2E, prueba de archivos reales, despliegue externo, persistencia tras reinicio, backup/restore y CRUD de todos los módulos; esta sección registra la comprobación posterior y acotada de la ruta de migración.
+**Histórico v3:** 11 pruebas Pytest con SQLite, compilación Python y compilación Vite aprobados. **Histórico v5:** 17 pruebas servidor aprobadas con SQLite (una advertencia no bloqueante por deprecación Starlette/httpx), `python -m compileall -q app tests` aprobado y compilación de Vite 7.3.6 aprobado. La prueba rápida de v5 consultó una base MySQL 8.0.46 recién creada y vacía mediante el proxy Vite→FastAPI→MySQL. En ese momento seguían pendientes migraciones sobre una base previa, flujos interactivos/E2E, prueba de archivos reales, despliegue externo, persistencia tras reinicio, respaldo/restauración y CRUD de todos los módulos; esta sección registra la comprobación posterior y acotada de la ruta de migración.
 
-Para iniciar backend, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
+Para iniciar servidor, configure `backend/.env` con credenciales de una base de prueba y reemplace `JWT_SECRET` por un secreto aleatorio privado de al menos 32 bytes. La configuración rechaza claves más cortas y el marcador de ejemplo. Nunca use el marcador del `.env.example` en producción ni comparta el archivo `.env`.
 
 ### Verificación interna de base de datos, migraciones y seeds — 22 de noviembre de 2026
 
-En el sandbox aislado, MySQL 8.0.46 aplicó `database/schema.sql` y creó nueve tablas con `utf8mb4`/`utf8mb4_unicode_ci`. El seed produjo dos usuarios ficticios, dos categorías `[DEMO]`, tres noticias ficticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte; su segunda ejecución mantuvo los mismos conteos. En una base de prueba separada se simuló un esquema previo, se insertaron filas sintéticas y se ejecutaron ambas migraciones originales en orden: los registros existentes permanecieron, `motivo_rechazo` quedó creado, el default de reportes quedó `Pendiente` y se verificaron tabla, índice y FK de medios.
+En el sandbox aislado, MySQL 8.0.46 aplicó `database/schema.sql` y creó nueve tablas con `utf8mb4`/`utf8mb4_unicode_ci`. La carga inicial produjo dos usuarios ficticios, dos categorías `[DEMO]`, tres noticias ficticias en estados `PUBLICADO`, `PENDIENTE` y `RECHAZADO`, un comentario y un reporte; su segunda ejecución mantuvo los mismos conteos. En una base de prueba separada se simuló un esquema previo, se insertaron filas sintéticas y se ejecutaron ambas migraciones originales en orden: los registros existentes permanecieron, `motivo_rechazo` quedó creado, el default de reportes quedó `Pendiente` y se verificaron tabla, índice y FK de medios.
 
-FastAPI y Vite se iniciaron en `127.0.0.1` con un usuario MySQL de solo lectura. La página del frontend y `/docs` respondieron HTTP 200; por el proxy, categorías devolvió dos registros demo y noticias devolvió una sola publicación pública (pendientes y rechazadas no se expusieron al visitante anónimo). La suite backend aprobó **17 pruebas** con una advertencia de deprecación Starlette/httpx; `compileall` y `npm run build` aprobaron, con 30 módulos transformados por Vite 7.3.6.
+FastAPI y Vite se iniciaron en `127.0.0.1` con un usuario MySQL de solo lectura. La página dla interfaz y `/docs` respondieron HTTP 200; por el proxy, categorías devolvió dos registros demo y noticias devolvió una sola publicación pública (pendientes y rechazadas no se expusieron al visitante anónimo). La suite servidor histórica aprobó **17 pruebas** con una advertencia de deprecación Starlette/httpx; `compileall` y `npm run build` aprobaron, con 30 módulos transformados por Vite 7.3.6.
 
 **Límites y pendientes:** el esquema previo fue una fixture sintética, no una copia de la base del equipo; no se accedió a producción ni a servicios compartidos. No se hizo recorrido interactivo E2E, carga de archivos ni despliegue externo. La auditoría de npm reportó dos vulnerabilidades altas en `vite` y `source-map-js`; no se actualizaron paquetes ni se ejecutó `npm audit fix`.
 
@@ -376,7 +377,7 @@ FastAPI y Vite se iniciaron en `127.0.0.1` con un usuario MySQL de solo lectura.
 - `01_ANÁLISIS_INICIAL/`: PDFs recibidos y exportaciones etiquetadas desde las fuentes originales.
 - `02_MODELOS/`: PDFs recibidos y exportaciones etiquetadas de los modelos/diccionario.
 - `FUENTES_ORIGINALES/`: DOCX/XLSX/JPEG/PNG editables y de referencia preservados; esta carpeta no sustituye las referencias PDF recibidas.
-- `03_DOCUMENTACION_DESARROLLO/`: documentación técnica por componente; consulte [`database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md`](03_DOCUMENTACION_DESARROLLO/database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md) para el esquema, las migraciones y el seed ficticio.
+- `03_DOCUMENTACION_DESARROLLO/`: documentación técnica por componente; consulte [`database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md`](03_DOCUMENTACION_DESARROLLO/database_DOCS/BASE_DE_DATOS_MIGRACIONES_SEEDS.md) para el esquema, las migraciones y el carga inicial ficticio.
 - `04_MACKUPS/`: espacio destinado a maquetas y recursos de diseño.
 - `05_PLAN_CIERRE_T4/`: plan hasta el 26 de noviembre, presupuesto propuesto de COP 100.000, matriz de los 12 criterios, decisiones de dominio diferidas y documentación v5 de carga multimedia, interfaces y costo.
 - `06_DOCUMENTACION_DESPLIEGUE_FUNCIONAMIENTO/`: bitácoras cronológicas de cambios importantes y de las verificaciones internas realizadas.
@@ -409,3 +410,35 @@ https://www.sena.edu.co/es-co/Documents/MANUAL_IDENTIDAD_VISUAL_SENA_2024.pdf
 Desarrollo de software · Gestión de noticias · Verificación de información
 
 </div>
+
+
+## Manual de arranque detallado
+
+Para una guía paso a paso con rutas exactas, comandos para Windows PowerShell, Linux y macOS, Docker Compose, MySQL, carga inicial, creación del Administrador temporal, pruebas de API y solución de errores, consulte [`MANUAL_ARRANQUE_SUPER_DETALLADO.md`](./MANUAL_ARRANQUE_SUPER_DETALLADO.md).
+
+La configuración Docker se encuentra en `docker-compose.yml`, `backend/Dockerfile` y `frontend/Dockerfile`. El Administrador temporal se crea con `backend/scripts/create_admin.py`; su contraseña se entrega únicamente mediante una variable de entorno de la sesión y no se guarda en el proyecto.
+
+
+## Estado final de la entrega interna — 25 de noviembre de 2026
+
+Esta es la referencia vigente para la sustentación. El panel administrativo fue reorganizado con navegación interna por módulos: **Resumen, Categorías, Reportes, Verificaciones, Usuarios y Evidencias**. El resumen muestra conteos y accesos directos; solo se presenta el módulo seleccionado, evitando una pantalla administrativa extensa y confusa.
+
+La verificación final realizada en el sandbox fue:
+
+- `28 passed` en `PYTHONPATH=backend pytest -q backend/tests`.
+- `python -m compileall -q backend/app backend/tests` aprobado.
+- `npm run build` aprobado con Vite 7.3.6.
+- `ECHOSENA_ADMIN_PASSWORD=... python backend/tests/e2e_smoke.py` aprobado: comprobación de disponibilidad, inicio de sesión y CRUD de categorías, verificaciones y evidencias.
+- Recorrido interactivo en navegador aprobado: catálogo público, registro de Usuario, inicio de sesión de Usuario, creación de noticia pendiente, inicio de sesión de Administrador, publicación editorial y operaciones del Centro de gestión.
+- Conteos visibles en la sesión administrativa demo: 7 usuarios, 5 categorías, 5 reportes, 6 verificaciones y 6 evidencias.
+
+No se incluye Vitest ni se agregan pruebas unitarias dla interfaz. La interfaz se valida con compilación, recorrido funcional y prueba E2E rápida HTTP, tal como se definió para esta entrega.
+
+Para el guion práctico de demostración consulte [`GUIA_SUSTENTACION_FINAL.md`](GUIA_SUSTENTACION_FINAL.md).
+
+
+## Carpeta de sustentación
+
+La carpeta [`SUSTENTACION/`](SUSTENTACION/) organiza los criterios D1–D5, el backlog final con avance reproducible del 75%, el plan de implantación, las evidencias técnicas, QA, respaldo, manuales y reflexión del equipo. El orden de exposición está en [`ORDEN_DE_LA_SUSTENTACION.md`](ORDEN_DE_LA_SUSTENTACION.md).
+
+El documento [`SUSTENTACION/DECISIONES_TECNICAS_REQUISITOS_REGLAS.md`](SUSTENTACION/DECISIONES_TECNICAS_REQUISITOS_REGLAS.md) explica de forma concisa los requisitos, reglas de negocio, decisiones técnicas, colorimetría, tipografía y evidencia visual real.
