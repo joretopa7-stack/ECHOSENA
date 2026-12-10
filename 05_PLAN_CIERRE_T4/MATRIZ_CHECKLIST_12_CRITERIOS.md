@@ -136,3 +136,8 @@ Esta actualización no sustituye la revisión completa de cada criterio ni decla
 | 12 | Sin evidencia nueva de explicación individual/reflexión del equipo. | Ensayo observado y reflexión auténtica de los cuatro trimestres. |
 
 Resultados v5 reproducidos en sandbox: **17 pruebas Pytest aprobadas** usando SQLite (una advertencia deprecada Starlette/httpx), `python -m compileall -q app tests` aprobado y `npm run build` aprobado con Vite 7.3.6. Prueba integrada adicional: MySQL 8.0.46 local, `schema.sql` aplicado y GET de noticias/categorías vía proxy Vite→API respondió 200 con listas vacías. No se probó despliegue, almacenamiento persistente, E2E interactivo ni ejecución de la migración sobre una base existente. El presupuesto COP 100.000 sigue siendo una propuesta no contratada; el costo incremental de código/demo local es COP 0 y el costo de hosting/almacenamiento durable no está cotizado.
+
+
+## Actualización de cierre — 9 de diciembre de 2026
+
+La instructora confirmó que los demás criterios estaban bien. Se completaron los entregables documentales faltantes: manuales con capturas, plan de aseguramiento de calidad y reporte de defectos. El tablero Kanban y sus descripciones deben reflejar estos cuatro pendientes en el GitHub Project 5; la actualización externa queda pendiente de acceso al proyecto.

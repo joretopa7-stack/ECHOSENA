@@ -80,3 +80,8 @@ Después de restaurar hay que ejecutar nuevamente la suite servidor y la prueba 
 ## Criterio honesto de validación
 
 La suite servidor (28 pruebas) y la prueba E2E rápida fueron ejecutados en el sandbox y pasan. La interfaz compila correctamente y el recorrido interactivo en navegador fue realizado con Usuario y Administrador. La ejecución real de Docker con MySQL y los comandos `mysqldump/mysql` debe validarse en el equipo de entrega porque depende de que Docker y MySQL estén instalados y activos allí.
+
+
+## Pendientes indicados por la instructora — actualización 9 de diciembre de 2026
+
+Se completaron en este paquete los manuales con capturas, el plan de aseguramiento de calidad y el reporte de defectos. El único pendiente externo es actualizar el GitHub Project 5 (`users/joretopa7-stack/projects/5`) con las tarjetas y descripciones de `SUSTENTACION/GITHUB_PROJECT_5_TABLERO.md`. Los demás criterios se mantienen aprobados según la indicación de la instructora.
